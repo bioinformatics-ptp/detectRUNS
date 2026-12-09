@@ -259,10 +259,8 @@ reportRUNS <- function(
     chr_cov$Coverage_pct <- round(chr_cov$Total_Mbp / chr_cov$Chr_Mbp * 100, 1)
   }
   chr_cov$N_runs <- format(chr_cov$N_runs, big.mark = ",")
-  chr_ord <- tryCatch(
-    chr_cov[order(as.integer(chr_cov$chrom)), , drop = FALSE],
-    error = function(e) chr_cov[order(chr_cov$chrom), , drop = FALSE]
-  )
+  chr_ord <- chr_cov[order(match(chr_cov$chrom, .chrom_order(chr_cov$chrom))), ,
+                     drop = FALSE]
 
   # --------------------------------------------------------------------------
   # Generate plots
@@ -502,7 +500,8 @@ reportRUNS <- function(
         stringsAsFactors = FALSE
       )
     }))
-    chr_sum <- chr_sum[order(chr_sum$Group, as.integer(chr_sum$CHR)), , drop = FALSE]
+    chr_sum <- chr_sum[order(chr_sum$Group,
+                             match(chr_sum$CHR, .chrom_order(chr_sum$CHR))), , drop = FALSE]
     rownames(chr_sum) <- NULL
     .p(sprintf("**%d total regions** across %d group \u00d7 chromosome combinations  ",
                nrow(tbl_runs), nrow(chr_sum)))
@@ -584,7 +583,7 @@ reportRUNS <- function(
       Pct       = round(unname(islands$thresholds) / islands$n_samples * 100, 2),
       stringsAsFactors = FALSE
     )
-    .tbl(thr_df[order(as.integer(thr_df$CHR)), , drop = FALSE])
+    .tbl(thr_df[order(match(thr_df$CHR, .chrom_order(thr_df$CHR))), , drop = FALSE])
     .img(plot_refs$islands_manhattan, "ROH island Manhattan plot")
     .hr()
   }

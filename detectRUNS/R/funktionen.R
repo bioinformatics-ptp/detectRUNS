@@ -797,13 +797,52 @@ readExternalRuns <- function(inputFile=NULL,program=c("plink","BCFtools","detect
 }
 
 
+#' Order chromosome names
+#'
+#' Returns the unique chromosome names in display order: numeric chromosomes
+#' in numeric order, then X, Y, XY, MT, M, Z, W, then any other name (e.g.
+#' scaffolds) sorted by prefix and trailing number. A leading "chr" is ignored
+#' when sorting, so "chr1, chr2, ..., chrX" sorts like "1, 2, ..., X"; the
+#' names themselves are returned unchanged. No name is dropped, so any number
+#' of chromosomes or scaffolds is supported.
+#'
+#' @param x vector of chromosome names (character or numeric)
+#' @return character vector of unique chromosome names, ordered
+#' @keywords internal
+#'
+
+.chrom_order <- function(x) {
+  x <- unique(as.character(x))
+  x <- x[!is.na(x)]
+
+  # sort key: the name without a leading "chr" (names are returned unchanged)
+  key    <- sub("^chr", "", x, ignore.case = TRUE)
+
+  is_num <- grepl("^[0-9]+$", key)
+  num    <- x[is_num][order(as.numeric(key[is_num]), x[is_num])]
+
+  known    <- c("X", "Y", "XY", "MT", "M", "Z", "W")
+  is_known <- !is_num & toupper(key) %in% known
+  named    <- x[is_known][order(match(toupper(key[is_known]), known),
+                                x[is_known])]
+
+  other  <- x[!is_num & !is_known]
+  prefix <- sub("[0-9]+$", "", other)
+  suffix <- suppressWarnings(as.numeric(sub("^.*[^0-9]", "", other)))
+  other  <- other[order(prefix, suffix, other, method = "radix")]
+
+  c(num, named, other)
+}
+
+
 #' Function to reorder data frames by CHROMOSOME
 #'
 #' The data frame will be reordered according to chromosome:
-#' from 1 to n, then X, Y, XY, MT
-#' The data frame needs to have a column with name "CHROMOSOME"
+#' from 1 to n, then X, Y, XY, MT, Z, W, then any other chromosome name
+#' (e.g. scaffolds of a draft assembly)
+#' The data frame needs to have a column with name "chrom"
 #'
-#' @param dfx data frame to be reordered (with column "CHROMOSOME")
+#' @param dfx data frame to be reordered (with column "chrom")
 #'
 #' @details
 #' Reorder results based on chromosome
@@ -814,9 +853,7 @@ readExternalRuns <- function(inputFile=NULL,program=c("plink","BCFtools","detect
 
 reorderDF <- function(dfx) {
 
-  chr_order <- c((0:99),"X","Y","XY","MT","Z","W")
-  list_chr <- unique(dfx$chrom)
-  chr_order <- chr_order[chr_order %in% list_chr]
+  chr_order <- .chrom_order(dfx$chrom)
   #order
   ordered_dfx <- dfx[match(chr_order,dfx$chrom),]
 
