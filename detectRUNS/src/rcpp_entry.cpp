@@ -178,15 +178,13 @@ Rcpp::List C_scan_roh_bed(
     for (int j = 0; j < n_snps; ++j) snp_names[j] = bim.snps[j].snp_name;
     r_snp_freq.attr("names") = snp_names;
 
-    // chrom_map: named integer vector  (chromosome name → uint8_t index)
-    const int nc = static_cast<int>(bim.chrom_map.size());
+    // chrom_map: named integer vector  (chromosome name → index), in index order
+    const int nc = static_cast<int>(bim.chrom_names.size());
     Rcpp::CharacterVector cmap_names(nc);
     Rcpp::IntegerVector   cmap_idx(nc);
-    int k = 0;
-    for (const auto& kv : bim.chrom_map) {
-        cmap_names[k] = kv.first;
-        cmap_idx[k]   = static_cast<int>(kv.second);
-        ++k;
+    for (int k = 0; k < nc; ++k) {
+        cmap_names[k] = bim.chrom_names[k];
+        cmap_idx[k]   = k;
     }
     cmap_idx.attr("names") = cmap_names;
 
@@ -220,14 +218,15 @@ void C_save_roh(
     Rcpp::IntegerVector chrom_map_r,
     std::string         path)
 {
-    // Rebuild chrom_names[256] from the named chrom_map vector
+    // Rebuild chrom_names (index → name) from the named chrom_map vector
     BimData bim;
-    bim.chrom_names.resize(256);
     Rcpp::CharacterVector cn = chrom_map_r.names();
     for (int k = 0; k < static_cast<int>(chrom_map_r.size()); ++k) {
         int idx = chrom_map_r[k];
-        if (idx >= 0 && idx < 256)
-            bim.chrom_names[idx] = Rcpp::as<std::string>(cn[k]);
+        if (idx < 0) continue;
+        if (static_cast<size_t>(idx) >= bim.chrom_names.size())
+            bim.chrom_names.resize(static_cast<size_t>(idx) + 1);
+        bim.chrom_names[idx] = Rcpp::as<std::string>(cn[k]);
     }
 
     Rcpp::CharacterVector group_col = runs_df["group"];
@@ -252,11 +251,11 @@ void C_save_roh(
         }
     }
 
-    // Reverse chrom_map: name → uint8 index
-    std::unordered_map<std::string, uint8_t> chrom_name_to_idx;
+    // Reverse chrom_map: name → index
+    std::unordered_map<std::string, int32_t> chrom_name_to_idx;
     for (int k = 0; k < static_cast<int>(chrom_map_r.size()); ++k)
         chrom_name_to_idx[Rcpp::as<std::string>(cn[k])] =
-            static_cast<uint8_t>(chrom_map_r[k]);
+            static_cast<int32_t>(chrom_map_r[k]);
 
     // Reconstruct RohRecord vector (n_het / n_missing are unavailable from R)
     std::vector<RohRecord> records;
@@ -396,7 +395,7 @@ Rcpp::List C_perm_roh_islands(
     Rcpp::CharacterVector chrom_names_r(nc);
     Rcpp::NumericVector   thresholds_r(nc);
     for (int k = 0; k < nc; ++k) {
-        uint8_t ci = pr.chrom_indices[k];
+        const int32_t ci = pr.chrom_indices[k];
         chrom_names_r[k] = (static_cast<size_t>(ci) < bim.chrom_names.size() &&
                             !bim.chrom_names[ci].empty())
                            ? bim.chrom_names[ci]
