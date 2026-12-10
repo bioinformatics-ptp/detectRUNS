@@ -15,6 +15,10 @@
   are ordered numerically, then `X`, `Y`, `XY`, `MT`, `M`, `Z`, `W`, then other
   names; a leading `chr` is ignored when sorting.
 
+* Chromosome names in the `.bim` must use ASCII characters and cannot be empty
+  or `"NA"`: `scanRUNS()` and `readBimFile()` now stop with an error that lists
+  the chromosomes to rename, before scanning.
+
 * `$chrom_map` of a `RUNS` object now lists chromosomes in BIM order with
   indices `0, 1, 2, ...`. Results for datasets that were not affected by the bug
   are unchanged.
