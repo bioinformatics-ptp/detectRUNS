@@ -871,6 +871,10 @@ reorderDF <- function(dfx) {
 #' Reads a PLINK .bim file and returns a \code{data.table} with one row per
 #' SNP.  Useful for inspecting SNP metadata before calling \code{scanRUNS()}.
 #'
+#' Chromosome names must use ASCII characters and cannot be empty or
+#' \code{"NA"}; the function stops with an error listing the chromosomes to
+#' rename otherwise.
+#'
 #' @param bimFile Path to the .bim file.
 #' @return A \code{data.table} with columns:
 #'   \code{chrom}, \code{snp_id}, \code{cm}, \code{bp_pos}, \code{a1}, \code{a2}.
@@ -886,6 +890,19 @@ readBimFile <- function(bimFile) {
                    "integer",   "character", "character")
   )
   data.table::setnames(bim, c("chrom", "snp_id", "cm", "bp_pos", "a1", "a2"))
+
+  # chromosome names: ASCII only, not empty, not "NA" (read as NA by fread)
+  chroms <- unique(bim$chrom)
+  bad    <- vapply(chroms, function(s) is.na(s) || !nzchar(s) ||
+                     any(charToRaw(s) > as.raw(127L)), logical(1L))
+  if (any(bad)) {
+    bad_names <- chroms[bad]
+    bad_names[is.na(bad_names)] <- "NA"
+    stop(sprintf(paste0("Chromosome names must use ASCII characters and cannot ",
+                        "be empty or \"NA\". Rename these chromosomes in %s: %s"),
+                 basename(bimFile), paste(head(bad_names, 10L), collapse = ", ")),
+         call. = FALSE)
+  }
   return(bim)
 }
 

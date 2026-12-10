@@ -97,6 +97,29 @@ test_that("summaryRuns(snpInRuns = TRUE) lists chromosomes in chromosome order",
                             verbose = FALSE))
 }
 
+test_that("non-ASCII or NA chromosome names stop scanRUNS() with a clear error", {
+  d <- tempfile("kijas")
+  dir.create(d)
+  for (e in c("bed", "bim", "fam"))
+    file.copy(system.file("extdata", paste0("Kijas2016_Sheep_subset.", e),
+                          package = "detectRUNS"),
+              file.path(d, paste0("k.", e)))
+  p     <- file.path(d, "k")
+  lines <- readLines(paste0(p, ".bim"))
+  # "chrÜ" written as UTF-8 bytes, so the test does not depend on the locale
+  non_ascii <- rawToChar(as.raw(c(0x63, 0x68, 0x72, 0xc3, 0x9c)))
+  for (bad in c(non_ascii, "NA")) {
+    l <- lines
+    l[1:100] <- sub("^[^\t ]+", bad, l[1:100], useBytes = TRUE)
+    con <- file(paste0(p, ".bim"), "wb")
+    writeLines(l, con, useBytes = TRUE)
+    close(con)
+    expect_error(readBimFile(paste0(p, ".bim")), "ASCII characters")
+    expect_error(scanRUNS(paste0(p, ".bed"), nThreads = 1L, verbose = FALSE),
+                 "ASCII characters")
+  }
+})
+
 test_that("chromosome names from the .bim are kept in the results (#53)", {
   chr <- .kijas_renamed(function(x) paste0("chr", x))
   expect_true(all(grepl("^chr", as.character(chr$runs$chrom))))
