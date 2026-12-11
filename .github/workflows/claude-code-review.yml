@@ -18,6 +18,9 @@ jobs:
     #   github.event.pull_request.user.login == 'new-developer' ||
     #   github.event.pull_request.author_association == 'FIRST_TIME_CONTRIBUTOR'
 
+    # Only PRs opened by the maintainer (secrets are not available to forks anyway)
+    if: github.event.pull_request.user.login == 'bunop'
+
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -27,7 +30,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 1
 
