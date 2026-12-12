@@ -17,3 +17,8 @@ A \code{data.table} with columns:
 Reads a PLINK .bim file and returns a \code{data.table} with one row per
 SNP.  Useful for inspecting SNP metadata before calling \code{scanRUNS()}.
 }
+\details{
+Chromosome names must use ASCII characters and cannot be empty or
+\code{"NA"}; the function stops with an error listing the chromosomes to
+rename otherwise.
+}

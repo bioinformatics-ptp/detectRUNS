@@ -1,3 +1,34 @@
+# detectRUNS (development version)
+
+## Bug fixes
+
+* **Chromosome names from the `.bim` are kept unchanged, and any number of
+  chromosomes or scaffolds is supported** (#53, #34, #24, #23). Names that were
+  not plain numbers (e.g. `chr2`, scaffolds) were replaced by internal indices
+  (`100`, `101`, ...), and with more than 255 chromosomes several shared one
+  index, so runs could be reported on the wrong chromosome. Each name now has
+  its own 32-bit index.
+
+* Statistics, plots and reports no longer drop or misorder chromosomes outside
+  `0-99` and `X`/`Y`/`XY`/`MT`/`Z`/`W`, which caused errors in `summaryRuns()`
+  and missing columns in `Froh_inbreeding(genome_wide = FALSE)`. Chromosomes
+  are ordered numerically, then `X`, `Y`, `XY`, `MT`, `M`, `Z`, `W`, then other
+  names; a leading `chr` is ignored when sorting.
+
+* Chromosome names in the `.bim` must use ASCII characters and cannot be empty
+  or `"NA"`: `scanRUNS()` and `readBimFile()` now stop with an error that lists
+  the chromosomes to rename, before scanning.
+
+* `$chrom_map` of a `RUNS` object now lists chromosomes in BIM order with
+  indices `0, 1, 2, ...`. Results for datasets that were not affected by the bug
+  are unchanged.
+
+* The ROHB binary format used by the legacy save/load code is now version 2
+  (32-bit chromosome indices). `loadRUNS()` reads only version 2 and stops with
+  an error on version 1 files, which were written only by unreleased
+  development builds; regenerate them with `saveRUNS()`. `saveRUNS()` itself
+  writes RDS files, as its help page now says.
+
 # detectRUNS 1.1.0
 
 ## New features

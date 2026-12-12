@@ -428,8 +428,8 @@ PermResult permutation_roh_islands(
         const size_t pool_size = static_cast<size_t>(cr.n_snps) * n_perm;
         std::vector<int16_t> pool(pool_size, 0);
 
-        Rprintf("  Chromosome %d/%d (index %u, %d SNPs): running %d permutations ...",
-                c + 1, n_chroms, static_cast<unsigned>(cr.chrom_idx),
+        Rprintf("  Chromosome %d/%d (%s, %d SNPs): running %d permutations ...",
+                c + 1, n_chroms, bim.chrom_names[cr.chrom_idx].c_str(),
                 cr.n_snps, n_perm);
         R_FlushConsole();
 

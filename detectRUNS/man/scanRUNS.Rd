@@ -33,7 +33,10 @@ base name, passing only \code{genoFile} is sufficient.}
 
 \item{bimFile}{Path to the \code{.bim} file (BED format only).  When
 \code{NULL} (default) the file is inferred from \code{genoFile}'s base
-name.  Specify explicitly to use a different \code{.bim} file.}
+name.  Specify explicitly to use a different \code{.bim} file.
+Chromosome names are kept as they are, with any number of chromosomes or
+scaffolds; they must use ASCII characters and cannot be empty or
+\code{"NA"}.}
 
 \item{famFile}{Path to the \code{.fam} file (BED format only).  When
 \code{NULL} (default) the file is inferred from \code{genoFile}'s base

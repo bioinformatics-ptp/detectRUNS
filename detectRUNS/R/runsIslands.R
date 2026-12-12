@@ -294,7 +294,7 @@ summary.RunsIslands <- function(object, ...) {
     })
 
     out <- do.call(rbind, regions)
-    out <- out[order(out$CHR, out$start_bp), ]
+    out <- out[order(match(out$CHR, .chrom_order(out$CHR)), out$start_bp), ]
     row.names(out) <- NULL
     data.table::as.data.table(out)
 }
