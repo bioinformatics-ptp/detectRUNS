@@ -24,7 +24,10 @@
   are unchanged.
 
 * The ROHB binary format used by the legacy save/load code is now version 2
-  (32-bit chromosome indices). Version 1 files can still be read.
+  (32-bit chromosome indices). `loadRUNS()` reads only version 2 and stops with
+  an error on version 1 files, which were written only by unreleased
+  development builds; regenerate them with `saveRUNS()`. `saveRUNS()` itself
+  writes RDS files, as its help page now says.
 
 # detectRUNS 1.1.0
 
