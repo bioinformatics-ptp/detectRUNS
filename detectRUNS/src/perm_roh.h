@@ -11,7 +11,7 @@
 // ---------------------------------------------------------------------------
 
 struct ChromRange {
-    uint8_t chrom_idx;
+    int32_t chrom_idx;
     int     first_snp;   // first SNP index in this chromosome (inclusive)
     int     n_snps;      // number of SNPs on this chromosome
 };
@@ -21,13 +21,13 @@ struct ChromRange {
 // PermResult: output of permutation_roh_islands()
 //
 // chrom_indices[k] / thresholds[k] are parallel vectors: the internal
-// uint8_t chromosome index and its derived SNPROH threshold.
+// int32_t chromosome index and its derived SNPROH threshold.
 // is_island[j]  (size == n_snps) is true if real snp_freq[j] > threshold
 // for the chromosome j belongs to.
 // ---------------------------------------------------------------------------
 
 struct PermResult {
-    std::vector<uint8_t> chrom_indices;
+    std::vector<int32_t> chrom_indices;
     std::vector<double>  thresholds;
     std::vector<bool>    is_island;
 };
@@ -40,7 +40,8 @@ struct PermResult {
 //   1. Generate n_perm random permutations of sample indices.
 //   2. Run the ROH scan (same method / params as the original scan) on each
 //      permuted dataset, recording per-SNP SNPROH counts.
-//   3. Pool all SNP x perm SNPROH values for that chromosome.
+//   3. Pool all SNP x perm SNPROH values for that chromosome (as a histogram
+//      of counts 0..N, so memory does not grow with SNPs x permutations).
 //   4. Take the 'percentile'-th quantile as the chromosome-specific threshold.
 //
 // Parallelism (OpenMP, when compiled with -fopenmp): permutations are

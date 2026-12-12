@@ -3,14 +3,15 @@
 ###########################################################
 
 
-#' Save RUNS scan results to a compact binary file
+#' Save RUNS scan results to a file
 #'
-#' Serialises the \code{$runs} table from a \code{scanRUNS()} result to a
-#' self-contained binary file (format ROHB v1).  The file is smaller and
-#' faster to read than CSV and can be loaded back with \code{loadRUNS()}.
+#' Saves the whole \code{RUNS} object (runs, summaries, map, samples and scan
+#' parameters) to a compressed RDS file with \code{saveRDS()}.  The file is
+#' smaller and faster to read than CSV and can be loaded back with
+#' \code{loadRUNS()}.
 #'
-#' @param result Named list returned by \code{scanRUNS()}.  Must contain
-#'   at least \code{$runs} and \code{$chrom_map}.
+#' @param result A \code{RUNS} object from \code{scanRUNS()} or
+#'   \code{as_RUNS()}.
 #' @param path   Output file path (e.g. \code{"results.roh"}).
 #'
 #' @return Invisibly returns \code{path}.
@@ -38,16 +39,17 @@ saveRUNS <- function(result, path) {
 }
 
 
-#' Load RUNS scan results from a binary file
+#' Load RUNS scan results from a file
 #'
-#' Reads a binary file written by \code{saveRUNS()} and returns a named list
-#' whose \code{$runs} element is a \code{data.table} in the same format as
-#' \code{scanRUNS()$runs} (columns: group, id, chrom, nSNP, from, to,
-#' lengthBps).
+#' Reads a file written by \code{saveRUNS()} and returns the \code{RUNS}
+#' object.  Files in the older ROHB binary format (version 3) are also read;
+#' for those only the run table is available.
 #'
-#' @param path Path to a \code{.roh} binary file.
+#' @param path Path to a file written by \code{saveRUNS()}.
 #'
-#' @return A named list with element \code{$runs} (a \code{data.table}).
+#' @return The \code{RUNS} object.  For an ROHB file, a named list with element
+#'   \code{$runs} (a \code{data.table} with columns group, id, chrom, nSNP,
+#'   from, to, lengthBps).
 #'
 #' @seealso \code{\link{saveRUNS}}, \code{\link{scanRUNS}}
 #'

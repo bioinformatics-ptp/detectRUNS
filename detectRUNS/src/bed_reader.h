@@ -34,7 +34,7 @@ enum class BedLayout : uint8_t {
 // ---------------------------------------------------------------------------
 
 struct SnpInfo {
-    uint8_t     chrom_idx;   // mapped from chromosome name string
+    int32_t     chrom_idx;   // mapped from chromosome name string
     int32_t     bp_pos;      // base-pair position
     std::string snp_name;    // SNP identifier (not used in hot loop)
 };
@@ -56,7 +56,7 @@ struct SampleInfo {
 
 struct BimData {
     std::vector<SnpInfo>                        snps;
-    std::unordered_map<std::string, uint8_t>    chrom_map;    // name → index
+    std::unordered_map<std::string, int32_t>    chrom_map;    // name → index
     std::vector<std::string>                    chrom_names;  // index → name
 };
 

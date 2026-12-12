@@ -423,13 +423,15 @@ PermResult permutation_roh_islands(
         const ChromRange& cr = chrom_ranges[c];
         result.chrom_indices[c] = cr.chrom_idx;
 
-        // pool[s * n_perm + p] = SNPROH count for local SNP s in permutation p
-        // int16_t: SNPROH <= N samples < 32767 for any realistic dataset
+        // Null distribution of the SNPROH counts of all (SNP, permutation) pairs,
+        // kept as a histogram: hist[v] = number of pairs with count v.  A count is
+        // a number of samples, so v lies in [0, N]; slot N + 1 counts any value
+        // outside that range (it would be a bug, checked below).
         const size_t pool_size = static_cast<size_t>(cr.n_snps) * n_perm;
-        std::vector<int16_t> pool(pool_size, 0);
+        std::vector<uint64_t> hist(static_cast<size_t>(N) + 2, 0);
 
-        Rprintf("  Chromosome %d/%d (index %u, %d SNPs): running %d permutations ...",
-                c + 1, n_chroms, static_cast<unsigned>(cr.chrom_idx),
+        Rprintf("  Chromosome %d/%d (%s, %d SNPs): running %d permutations ...",
+                c + 1, n_chroms, bim.chrom_names[cr.chrom_idx].c_str(),
                 cr.n_snps, n_perm);
         R_FlushConsole();
 
@@ -439,29 +441,54 @@ PermResult permutation_roh_islands(
             decode_snp_row(bed, cr.first_snp + s,
                            chrom_genos.data() + static_cast<size_t>(s) * N);
 
+        // Each thread fills its own histogram; they are added up at the end, so
+        // the result does not depend on the number of threads.
 #ifdef _OPENMP
-        #pragma omp parallel for num_threads(actual) schedule(dynamic, 4)
+        #pragma omp parallel num_threads(actual)
 #endif
-        for (int p = 0; p < n_perm; ++p) {
-            std::vector<int32_t> freq_local(cr.n_snps, 0);
+        {
+            std::vector<uint64_t> hist_local(hist.size(), 0);
 
-            if (params.method == 0)
-                scan_chrom_consec_perm(chrom_genos.data(), bim, cr.first_snp, cr.n_snps, N,
-                                       perms[p], params, freq_local);
-            else
-                scan_chrom_sliding_perm(chrom_genos.data(), bim, cr.first_snp, cr.n_snps, N,
-                                        perms[p], params, freq_local);
+#ifdef _OPENMP
+            #pragma omp for schedule(dynamic, 4)
+#endif
+            for (int p = 0; p < n_perm; ++p) {
+                std::vector<int32_t> freq_local(cr.n_snps, 0);
 
-            for (int s = 0; s < cr.n_snps; ++s)
-                pool[static_cast<size_t>(s) * n_perm + p] =
-                    static_cast<int16_t>(freq_local[s]);
+                if (params.method == 0)
+                    scan_chrom_consec_perm(chrom_genos.data(), bim, cr.first_snp, cr.n_snps, N,
+                                           perms[p], params, freq_local);
+                else
+                    scan_chrom_sliding_perm(chrom_genos.data(), bim, cr.first_snp, cr.n_snps, N,
+                                            perms[p], params, freq_local);
+
+                for (int s = 0; s < cr.n_snps; ++s) {
+                    const int32_t v = freq_local[s];
+                    hist_local[(v >= 0 && v <= N) ? static_cast<size_t>(v)
+                                                  : static_cast<size_t>(N) + 1]++;
+                }
+            }
+
+#ifdef _OPENMP
+            #pragma omp critical
+#endif
+            for (size_t v = 0; v < hist.size(); ++v) hist[v] += hist_local[v];
         }
 
-        // Compute percentile of the full pool (sort in-place)
-        std::sort(pool.begin(), pool.end());
+        if (hist[static_cast<size_t>(N) + 1] > 0)
+            throw std::runtime_error("internal error: permuted SNPROH count outside [0, number of samples]");
+
+        // Percentile of the pool: the value at position idx_pct of the sorted
+        // counts, i.e. the smallest v whose cumulative count exceeds idx_pct.
         size_t idx_pct = static_cast<size_t>(percentile * static_cast<double>(pool_size));
         if (idx_pct >= pool_size) idx_pct = pool_size - 1u;
-        result.thresholds[c] = static_cast<double>(pool[idx_pct]);
+        uint64_t cum = 0;
+        int      thr = N;
+        for (int v = 0; v <= N; ++v) {
+            cum += hist[static_cast<size_t>(v)];
+            if (cum > idx_pct) { thr = v; break; }
+        }
+        result.thresholds[c] = static_cast<double>(thr);
 
         // Flag real SNPs above threshold
         for (int s = 0; s < cr.n_snps; ++s) {

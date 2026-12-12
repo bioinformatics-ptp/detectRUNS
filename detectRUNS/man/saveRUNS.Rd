@@ -2,13 +2,13 @@
 % Please edit documentation in R/binary_runs.R
 \name{saveRUNS}
 \alias{saveRUNS}
-\title{Save RUNS scan results to a compact binary file}
+\title{Save RUNS scan results to a file}
 \usage{
 saveRUNS(result, path)
 }
 \arguments{
-\item{result}{Named list returned by \code{scanRUNS()}.  Must contain
-at least \code{$runs} and \code{$chrom_map}.}
+\item{result}{A \code{RUNS} object from \code{scanRUNS()} or
+\code{as_RUNS()}.}
 
 \item{path}{Output file path (e.g. \code{"results.roh"}).}
 }
@@ -16,9 +16,10 @@ at least \code{$runs} and \code{$chrom_map}.}
 Invisibly returns \code{path}.
 }
 \description{
-Serialises the \code{$runs} table from a \code{scanRUNS()} result to a
-self-contained binary file (format ROHB v1).  The file is smaller and
-faster to read than CSV and can be loaded back with \code{loadRUNS()}.
+Saves the whole \code{RUNS} object (runs, summaries, map, samples and scan
+parameters) to a compressed RDS file with \code{saveRDS()}.  The file is
+smaller and faster to read than CSV and can be loaded back with
+\code{loadRUNS()}.
 }
 \examples{
 \dontrun{
