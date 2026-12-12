@@ -201,6 +201,8 @@ Rcpp::List C_scan_roh_bed(
 // Binary save / load  (Phase 8)
 // ===========================================================================
 
+// TODO(#58): dead code (no R caller, saveRUNS() uses saveRDS()); remove with the PED engine.
+
 //' Save ROH scan results to a compact binary file
 //'
 //' Low-level C++ entry point called by \code{saveROH()}.

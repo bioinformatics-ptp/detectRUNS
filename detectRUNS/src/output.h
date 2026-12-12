@@ -21,10 +21,10 @@ struct RohBinaryData {
 //
 // write_roh_binary: serialises records + sample names + chromosome names.
 //   File magic "ROHB", version 2, little-endian integers, RohRecord.
-//   read_roh_binary also accepts version 1 files (8-bit chromosome index).
 //
 // read_roh_binary: reads a file written by write_roh_binary and returns
 //   a RohBinaryData with records, fam, and chrom_names fully reconstructed.
+//   Only version 2 is read; any other version stops with an error.
 //
 // Both functions throw std::runtime_error on I/O or format errors.
 // ---------------------------------------------------------------------------
