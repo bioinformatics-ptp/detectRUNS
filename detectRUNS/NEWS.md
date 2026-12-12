@@ -1,3 +1,13 @@
+# detectRUNS (development version)
+
+## Bug fixes
+
+* `scanRUNS()` and `runsIslands()` now check that the size of the `.bed` matches
+  the `.bim` and `.fam`, and stop with an error before scanning if it does not
+  (#52). A truncated `.bed`, or a `.fam` with a different number of animals,
+  either crashed R (bus error) or silently returned wrong runs. The expected
+  size of an individual-major `.bed` is now computed with its own row length.
+
 # detectRUNS 1.1.0
 
 ## New features

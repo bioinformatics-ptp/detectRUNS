@@ -157,7 +157,7 @@ FamData parse_fam(const std::string& fam_path) {
 
 
 // ---------------------------------------------------------------------------
-// BED file open: validate magic bytes, detect layout
+// BED file open: validate magic bytes, detect layout, check the file size
 // ---------------------------------------------------------------------------
 
 BedFile open_bed(const std::string& bed_path,
@@ -167,15 +167,14 @@ BedFile open_bed(const std::string& bed_path,
     bed.n_snps     = n_snps;
     bed.row_bytes  = (n_samples + 3) / 4;   // bytes per SNP row (SNP-major)
     bed.col_bytes  = (n_snps   + 3) / 4;    // bytes per individual row (individual-major)
-    bed.file_size  = 3 + static_cast<size_t>(n_snps) * bed.row_bytes;
 
     std::ifstream f(bed_path, std::ios::binary);
     if (!f.is_open())
         throw std::runtime_error("Cannot open BED file: " + bed_path);
 
-    uint8_t magic[3];
+    uint8_t magic[3] = {0, 0, 0};
     f.read(reinterpret_cast<char*>(magic), 3);
-    if (magic[0] != 0x6C || magic[1] != 0x1B)
+    if (f.gcount() != 3 || magic[0] != 0x6C || magic[1] != 0x1B)
         throw std::runtime_error("Not a valid PLINK BED file: " + bed_path);
 
     if (magic[2] == 0x01) {
@@ -185,6 +184,27 @@ BedFile open_bed(const std::string& bed_path,
     } else {
         throw std::runtime_error("Unknown BED layout byte in: " + bed_path);
     }
+
+    // The file must have exactly the size implied by the .bim/.fam: a shorter
+    // file would be read past its end (crash or zeros), a longer one with the
+    // wrong row length.  Each row is padded to a whole byte, so the expected
+    // size depends on the layout.
+    const size_t expected = (bed.layout == BedLayout::SNP_MAJOR)
+        ? 3 + static_cast<size_t>(n_snps)    * bed.row_bytes
+        : 3 + static_cast<size_t>(n_samples) * bed.col_bytes;
+    f.seekg(0, std::ios::end);
+    const std::streamoff actual = f.tellg();
+    if (actual < 0)
+        throw std::runtime_error("Cannot read the size of BED file: " + bed_path);
+    if (static_cast<size_t>(actual) != expected) {
+        std::ostringstream msg;
+        msg << "BED file size (" << actual << " bytes) does not match the .bim/.fam "
+            << "(expected " << expected << " bytes for " << n_snps << " SNPs and "
+            << n_samples << " samples); the file may be truncated, or the .bim/.fam "
+            << "may belong to another dataset: " << bed_path;
+        throw std::runtime_error(msg.str());
+    }
+    bed.file_size = expected;
     f.close();
 
     // memory-map the file
