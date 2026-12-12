@@ -6,20 +6,21 @@
 
 
 // ===========================================================================
-// Binary file format  (version 2 only)
+// Binary file format  (version 3 only)
 //
 //  HEADER      64 bytes, packed (see RohBinHeader below)
 //  CHROM TABLE n_chroms entries:  int32 idx | uint8 name_len | char name[]
 //  SAMPLE TABLE n_samples entries: uint8 fid_len | char fid[] |
 //                                  uint8 iid_len | char iid[]
-//  ROH RECORDS n_records × 24 bytes  (RohRecord, see scan_roh.h)
+//  ROH RECORDS n_records × 28 bytes  (RohRecord, see scan_roh.h)
 //
 //  All multi-byte integers are native (little-endian on x86 / arm64).
 // ===========================================================================
 
-// Version 1 (8-bit chromosome index) was only written by unreleased
-// development builds and is not read: its records have a different layout.
-static const uint32_t ROHB_VERSION = 2;
+// Versions 1 (8-bit chromosome index, 21-byte records) and 2 (16-bit
+// n_het / n_missing, 24-byte records) were only written by unreleased
+// development builds and are not read: their records have a different layout.
+static const uint32_t ROHB_VERSION = 3;
 
 #pragma pack(push, 1)
 struct RohBinHeader {

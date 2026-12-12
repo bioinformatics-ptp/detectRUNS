@@ -16,7 +16,7 @@ The \code{RUNS} object.  For an ROHB file, a named list with element
 }
 \description{
 Reads a file written by \code{saveRUNS()} and returns the \code{RUNS}
-object.  Files in the older ROHB binary format (version 2) are also read;
+object.  Files in the older ROHB binary format (version 3) are also read;
 for those only the run table is available.
 }
 \examples{
