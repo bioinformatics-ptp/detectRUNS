@@ -40,7 +40,8 @@ struct PermResult {
 //   1. Generate n_perm random permutations of sample indices.
 //   2. Run the ROH scan (same method / params as the original scan) on each
 //      permuted dataset, recording per-SNP SNPROH counts.
-//   3. Pool all SNP x perm SNPROH values for that chromosome.
+//   3. Pool all SNP x perm SNPROH values for that chromosome (as a histogram
+//      of counts 0..N, so memory does not grow with SNPs x permutations).
 //   4. Take the 'percentile'-th quantile as the chromosome-specific threshold.
 //
 // Parallelism (OpenMP, when compiled with -fopenmp): permutations are
