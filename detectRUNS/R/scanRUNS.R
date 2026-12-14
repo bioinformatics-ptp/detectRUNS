@@ -100,6 +100,9 @@
 #' @param bimFile Path to the \code{.bim} file (BED format only).  When
 #'   \code{NULL} (default) the file is inferred from \code{genoFile}'s base
 #'   name.  Specify explicitly to use a different \code{.bim} file.
+#'   Chromosome names are kept as they are, with any number of chromosomes or
+#'   scaffolds; they must use ASCII characters and cannot be empty or
+#'   \code{"NA"}.
 #' @param famFile Path to the \code{.fam} file (BED format only).  When
 #'   \code{NULL} (default) the file is inferred from \code{genoFile}'s base
 #'   name.  Specify explicitly to use a different \code{.fam} file (useful for
@@ -286,6 +289,9 @@ scanRUNS <- function(
                 stop(paste("File not found:", f))
         }
 
+        # read the .bim first: it also checks the chromosome names
+        bim <- as.data.frame(readBimFile(bim_path))
+
         result <- C_scan_roh_bed(
             bed_path      = bed_path,
             bim_path      = bim_path,
@@ -322,7 +328,6 @@ scanRUNS <- function(
             .print_scan_summary(result$runs, result$summary, method, ROHet,
                                 fmt = "BED", elapsed = (proc.time() - t0)[["elapsed"]])
 
-        bim         <- as.data.frame(readBimFile(bim_path))
         snp_map_bed <- data.frame(CHR      = bim$chrom,
                                   SNP_NAME = bim$snp_id,
                                   POSITION = bim$bp_pos,

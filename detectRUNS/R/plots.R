@@ -52,9 +52,7 @@ plot_Runs <- function(runs, suppressInds=FALSE, savePlots=FALSE, separatePlots=F
   # avoid notes
   chrom <- NULL ; from <- NULL ; to <- NULL ; group <- NULL
 
-  chr_order <- c((0:99),"X","Y","XY","MT","Z","W")
-  list_chr=unique(runs$chrom)
-  new_list_chr=as.vector(sort(factor(list_chr,levels=chr_order, ordered=TRUE)))
+  new_list_chr=.chrom_order(runs$chrom)
 
   plot_list <- list()
   for (chromosome in new_list_chr) {
@@ -177,9 +175,7 @@ plot_StackedRuns <- function(runs, savePlots=FALSE, separatePlots=FALSE, outputN
     message(paste('Current population: ',rasse))
     teilsatz <- subset(runs,runs$group==rasse)
 
-    chr_order <- c((0:99),"X","Y","XY","MT","Z","W")
-    list_chr=unique(teilsatz$chrom)
-    new_list_chr=as.vector(sort(factor(list_chr,levels=chr_order, ordered=TRUE)))
+    new_list_chr=.chrom_order(teilsatz$chrom)
 
     #select a chromosome
     for (chromosome in new_list_chr){
@@ -308,9 +304,7 @@ plot_SnpsInRuns <- function(runs, genotypeFile=NULL, mapFile=NULL, savePlots=FAL
   mappa <- .get_snp_map(runs_input, mapFile)
   sample_info <- .get_sample_info(runs_input, genotypeFile)
 
-  chr_order <- c((0:99),"X","Y","XY","MT","Z","W")
-  list_chr=unique(runs$CHROMOSOME)
-  new_list_chr=as.vector(sort(factor(list_chr,levels=chr_order, ordered=TRUE)))
+  new_list_chr=.chrom_order(runs$CHROMOSOME)
 
   # avoid warnings in testing
   CHR <- NULL
@@ -438,7 +432,7 @@ plot_manhattanRuns <- function(runs, genotypeFile=NULL, mapFile=NULL, pct_thresh
   n=0
   pb <- txtProgressBar(min = 0, max = total, style = 3)
 
-  for (chrom in sort(unique(runs$CHROMOSOME))) {
+  for (chrom in .chrom_order(runs$CHROMOSOME)) {
     runsChrom <- runs[runs$CHROMOSOME==chrom,]
     mapChrom <- mappa[mappa$CHR==chrom,]
     snpInRuns <- snpInsideRuns(runsChrom, mapChrom, sample_info)
@@ -461,15 +455,12 @@ plot_manhattanRuns <- function(runs, genotypeFile=NULL, mapFile=NULL, pct_thresh
     subset_group <- subset_group[,c(1,2,3,6)]
 
     #sort a file
-    #subset_group=subset_group[order(as.numeric(subset_group$CHR)),]
-    subset_group=subset_group[order(subset_group$CHR),]
+    subset_group=subset_group[order(match(subset_group$CHR, .chrom_order(subset_group$CHR))),]
     row.names(subset_group) <- seq_len(nrow(subset_group))
 
     #create a new position
     chrNum <- length(unique(subset_group$CHR))
-    chr_order <-c((0:99),"X","Y","XY","MT","Z","W")
-    list_chr=unique(subset_group$CHR)
-    new_list_chr=as.vector(sort(factor(list_chr,levels=chr_order, ordered=TRUE)))
+    new_list_chr=.chrom_order(subset_group$CHR)
     chroms = new_list_chr
 
     for (i in chroms){

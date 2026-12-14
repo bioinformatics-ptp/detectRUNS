@@ -6,20 +6,20 @@
 
 
 // ---------------------------------------------------------------------------
-// ROH record: one detected run, per individual (21 bytes, packed)
+// ROH record: one detected run, per individual (24 bytes)
 // ---------------------------------------------------------------------------
 
 struct RohRecord {
     int32_t  sample_idx;   // index into FamData::samples
-    uint8_t  chrom_idx;    // chromosome index (from BimData::chrom_map)
+    int32_t  chrom_idx;    // chromosome index (from BimData::chrom_map)
     int32_t  start_bp;     // start position in base pairs
     int32_t  end_bp;       // end position in base pairs
     int32_t  n_snps;       // SNPs inside run (target + accepted opp + accepted miss)
     int16_t  n_het;        // opposite-type genotypes inside run
     int16_t  n_missing;    // missing genotypes inside run
-} __attribute__((packed));
+};
 
-static_assert(sizeof(RohRecord) == 21, "RohRecord must be exactly 21 bytes");
+static_assert(sizeof(RohRecord) == 24, "RohRecord must be exactly 24 bytes");
 
 
 // ---------------------------------------------------------------------------

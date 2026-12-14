@@ -7,15 +7,16 @@
 reorderDF(dfx)
 }
 \arguments{
-\item{dfx}{data frame to be reordered (with column "CHROMOSOME")}
+\item{dfx}{data frame to be reordered (with column "chrom")}
 }
 \value{
 A reordered data frame by chromosome
 }
 \description{
 The data frame will be reordered according to chromosome:
-from 1 to n, then X, Y, XY, MT
-The data frame needs to have a column with name "CHROMOSOME"
+from 1 to n, then X, Y, XY, MT, Z, W, then any other chromosome name
+(e.g. scaffolds of a draft assembly)
+The data frame needs to have a column with name "chrom"
 }
 \details{
 Reorder results based on chromosome

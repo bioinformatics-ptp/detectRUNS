@@ -47,15 +47,15 @@ struct ConsecState {
     int32_t  run_start_snp;   // BIM index of first SNP in run (for snp_freq)
     int32_t  run_end_snp;     // BIM index of last  SNP in run
     int32_t  last_bp;         // bp position of last processed SNP (gap calc)
-    uint8_t  run_chrom_idx;   // chromosome of current run
-    uint8_t  last_chrom_idx;  // 0xFF = sentinel (no previous chromosome)
+    int32_t  run_chrom_idx;   // chromosome of current run
+    int32_t  last_chrom_idx;  // -1 = sentinel (no previous chromosome)
     uint8_t  in_run;
 };
 
 static ConsecState make_consec_state() {
     ConsecState s;
     memset(&s, 0, sizeof(s));
-    s.last_chrom_idx = 0xFF;
+    s.last_chrom_idx = -1;
     return s;
 }
 
@@ -182,7 +182,7 @@ static void update_consec(
 // Emit a qualifying run and update summary + snp_freq.
 static void emit_sw(
     const IndivStateSW& st,
-    int sample_idx, uint8_t chrom_idx,
+    int sample_idx, int32_t chrom_idx,
     const ScanParams& p,
     std::vector<RohRecord>& out,
     IndivSummary& sum,
@@ -215,7 +215,7 @@ static void emit_sw(
 static void decide_snp_sw(
     IndivStateSW& st,
     int s, int from_win, int to_win,
-    int sample_idx, int first_snp_idx, uint8_t chrom_idx,
+    int sample_idx, int first_snp_idx, int32_t chrom_idx,
     const ScanParams& p,
     std::vector<RohRecord>& out,
     IndivSummary& sum,
@@ -266,7 +266,7 @@ static void decide_snp_sw(
 static void update_sw(
     IndivStateSW& st,
     int8_t geno, int32_t bp,
-    int sample_idx, int first_snp_idx, uint8_t chrom_idx,
+    int sample_idx, int first_snp_idx, int32_t chrom_idx,
     const ScanParams& p,
     std::vector<RohRecord>& out,
     IndivSummary& sum,
@@ -311,7 +311,7 @@ static void update_sw(
 // then closes any open run and resets chrom_pos for the next chromosome.
 static void flush_chrom_sw(
     IndivStateSW& st,
-    int sample_idx, int first_snp_idx, uint8_t chrom_idx,
+    int sample_idx, int first_snp_idx, int32_t chrom_idx,
     const ScanParams& p,
     std::vector<RohRecord>& out,
     IndivSummary& sum,
@@ -454,7 +454,7 @@ static void scan_sliding_snp_major(
     const int M = static_cast<int>(bim.snps.size());
     if (M == 0) return;
 
-    const uint8_t first_chrom = bim.snps[0].chrom_idx;
+    const int32_t first_chrom = bim.snps[0].chrom_idx;
 
 #ifdef _OPENMP
     const int actual = (params.n_threads > 0) ? params.n_threads : 1;
@@ -477,7 +477,7 @@ static void scan_sliding_snp_major(
             IndivStateSW st;
             memset(&st, 0, sizeof(IndivStateSW));
             int     first_snp_idx = 0;
-            uint8_t cur_chrom     = first_chrom;
+            int32_t cur_chrom     = first_chrom;
 
             for (int j = 0; j < M; ++j) {
                 const SnpInfo& snp = bim.snps[j];
@@ -504,7 +504,7 @@ static void scan_sliding_snp_major(
         IndivStateSW st;
         memset(&st, 0, sizeof(IndivStateSW));
         int     first_snp_idx = 0;
-        uint8_t cur_chrom     = first_chrom;
+        int32_t cur_chrom     = first_chrom;
 
         for (int j = 0; j < M; ++j) {
             const SnpInfo& snp = bim.snps[j];
@@ -627,7 +627,7 @@ static void scan_sliding_indiv_major(
     std::vector<std::vector<RohRecord>> tl_rec(actual);
     std::vector<std::vector<int32_t>>   tl_freq(actual, std::vector<int32_t>(M, 0));
 
-    const uint8_t first_chrom = bim.snps[0].chrom_idx;
+    const int32_t first_chrom = bim.snps[0].chrom_idx;
 
 #ifdef _OPENMP
     #pragma omp parallel num_threads(actual)
@@ -642,7 +642,7 @@ static void scan_sliding_indiv_major(
             IndivStateSW st;
             memset(&st, 0, sizeof(IndivStateSW));
             int     first_snp_idx = 0;
-            uint8_t cur_chrom     = first_chrom;
+            int32_t cur_chrom     = first_chrom;
 
             for (int j = 0; j < M; ++j) {
                 const SnpInfo& snp = bim.snps[j];
@@ -670,7 +670,7 @@ static void scan_sliding_indiv_major(
         IndivStateSW st;
         memset(&st, 0, sizeof(IndivStateSW));
         int     first_snp_idx = 0;
-        uint8_t cur_chrom     = first_chrom;
+        int32_t cur_chrom     = first_chrom;
 
         for (int j = 0; j < M; ++j) {
             const SnpInfo& snp = bim.snps[j];
