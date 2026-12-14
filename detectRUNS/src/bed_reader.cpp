@@ -53,50 +53,18 @@ static void build_lut() {
 
 // ---------------------------------------------------------------------------
 // Chromosome name → index mapping
-// Numeric chromosomes map to their integer value (1-based).
-// Named chromosomes get indices starting at CHROM_NAMED_START.
+// Every distinct chromosome name gets its own index (0, 1, 2, ...) in order
+// of first appearance in the BIM file, so any number of chromosomes or
+// scaffolds is supported and no two names can share an index.
 // ---------------------------------------------------------------------------
 
-static const uint8_t CHROM_NAMED_START = 100;
-
-static const struct { const char* name; uint8_t idx; } NAMED_CHROMS[] = {
-    {"X",  100}, {"Y",  101}, {"XY", 102},
-    {"MT", 103}, {"M",  103},
-    {"Z",  104}, {"W",  105},
-    {nullptr, 0}
-};
-
-static uint8_t chrom_name_to_idx(const std::string& name,
-                                  std::unordered_map<std::string, uint8_t>& map,
-                                  std::vector<std::string>& rev) {
+static int32_t chrom_name_to_idx(const std::string& name,
+                                 std::unordered_map<std::string, int32_t>& map,
+                                 std::vector<std::string>& rev) {
     auto it = map.find(name);
     if (it != map.end()) return it->second;
 
-    // try numeric first
-    bool is_numeric = !name.empty() &&
-        std::all_of(name.begin(), name.end(), ::isdigit);
-    if (is_numeric) {
-        int n = std::stoi(name);
-        uint8_t idx = static_cast<uint8_t>(n);
-        map[name] = idx;
-        if (idx >= rev.size()) rev.resize(idx + 1);
-        rev[idx] = name;
-        return idx;
-    }
-
-    // try named table
-    for (int i = 0; NAMED_CHROMS[i].name != nullptr; i++) {
-        if (name == NAMED_CHROMS[i].name) {
-            uint8_t idx = NAMED_CHROMS[i].idx;
-            map[name] = idx;
-            if (idx >= rev.size()) rev.resize(idx + 1);
-            rev[idx] = name;
-            return idx;
-        }
-    }
-
-    // unknown — assign next available index above CHROM_NAMED_START
-    uint8_t idx = static_cast<uint8_t>(CHROM_NAMED_START + rev.size());
+    const int32_t idx = static_cast<int32_t>(rev.size());
     map[name] = idx;
     rev.push_back(name);
     return idx;

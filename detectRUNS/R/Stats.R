@@ -130,9 +130,7 @@ Froh_inbreeding <- function(runs, mapFile=NULL, genome_wide=TRUE){
 
     Froh <- as.data.frame(data.table::dcast(data.table::as.data.table(Froh_temp), id ~ chrom, value.var="Froh"))
 
-    chr_order <- c((0:99),"X","Y","XY","MT","Z","W")
-    list_chr <- unique(Froh_temp$chrom)
-    new_list_chr <- as.vector(sort(factor(list_chr, levels=chr_order, ordered=TRUE)))
+    new_list_chr <- .chrom_order(Froh_temp$chrom)
     new_list_chr1 <- paste("Chr_", new_list_chr, sep="")
     new_list_chr <- c("id", new_list_chr)
 
@@ -403,7 +401,7 @@ summaryRuns <- function(runs, mapFile=NULL, genotypeFile=NULL, Class=2, snpInRun
     runs        <- runs[, 1:7, drop = FALSE]
     names(runs) <- c("POPULATION","IND","CHROMOSOME","COUNT","START","END","LENGTH")
 
-    chroms <- sort(unique(runs$CHROMOSOME))
+    chroms <- .chrom_order(runs$CHROMOSOME)
     total  <- length(chroms)
     message(paste('Chromosome founds: ', total))
     chrom_list <- vector("list", total)
@@ -489,7 +487,7 @@ tableRuns <- function(runs=NULL, SnpInRuns=NULL, genotypeFile=NULL, mapFile=NULL
     names(runs) <- c("POPULATION","IND","CHROMOSOME","COUNT","START","END","LENGTH")
 
     sample_info <- .get_sample_info(runs_input, genotypeFile)
-    chroms      <- sort(unique(runs$CHROMOSOME))
+    chroms      <- .chrom_order(runs$CHROMOSOME)
 
     .one_chrom <- function(chrom) {
       runsC <- runs[runs$CHROMOSOME == chrom, ]

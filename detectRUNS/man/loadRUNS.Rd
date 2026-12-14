@@ -2,21 +2,23 @@
 % Please edit documentation in R/binary_runs.R
 \name{loadRUNS}
 \alias{loadRUNS}
-\title{Load RUNS scan results from a binary file}
+\title{Load RUNS scan results from a file}
 \usage{
 loadRUNS(path)
 }
 \arguments{
-\item{path}{Path to a \code{.roh} binary file.}
+\item{path}{Path to a file written by \code{saveRUNS()}.}
 }
 \value{
-A named list with element \code{$runs} (a \code{data.table}).
+The \code{RUNS} object.  For an ROHB file, a named list with element
+  \code{$runs} (a \code{data.table} with columns group, id, chrom, nSNP,
+  from, to, lengthBps).
 }
 \description{
-Reads a binary file written by \code{saveRUNS()} and returns a named list
-whose \code{$runs} element is a \code{data.table} in the same format as
-\code{scanRUNS()$runs} (columns: group, id, chrom, nSNP, from, to,
-lengthBps).
+Reads a file written by \code{saveRUNS()} and returns the \code{RUNS}
+object.  Files written by older development builds (ROHB versions 1 and 2)
+are not read and stop with an error; regenerate them with \code{saveRUNS()}.
+For an ROHB file only the run table is available.
 }
 \examples{
 \dontrun{
