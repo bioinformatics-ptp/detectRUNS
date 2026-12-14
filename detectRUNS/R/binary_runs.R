@@ -42,8 +42,9 @@ saveRUNS <- function(result, path) {
 #' Load RUNS scan results from a file
 #'
 #' Reads a file written by \code{saveRUNS()} and returns the \code{RUNS}
-#' object.  Files in the older ROHB binary format (version 2) are also read;
-#' for those only the run table is available.
+#' object.  Files written by older development builds (ROHB versions 1 and 2)
+#' are not read and stop with an error; regenerate them with \code{saveRUNS()}.
+#' For an ROHB file only the run table is available.
 #'
 #' @param path Path to a file written by \code{saveRUNS()}.
 #'

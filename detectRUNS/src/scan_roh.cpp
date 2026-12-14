@@ -77,8 +77,8 @@ static void emit_consec(
     rec.start_bp   = s.run_start_bp;
     rec.end_bp     = s.run_end_bp;
     rec.n_snps     = s.n_snp;
-    rec.n_het      = static_cast<int16_t>(s.n_opposite);
-    rec.n_missing  = static_cast<int16_t>(s.n_missing);
+    rec.n_het      = s.n_opposite;
+    rec.n_missing  = s.n_missing;
     out.push_back(rec);
 
     sum.n_roh++;
@@ -198,8 +198,8 @@ static void emit_sw(
     rec.start_bp   = st.run_start_bp;
     rec.end_bp     = st.run_end_bp;
     rec.n_snps     = st.n_snp_run;
-    rec.n_het      = static_cast<int16_t>(st.n_opp_run);
-    rec.n_missing  = static_cast<int16_t>(st.n_miss_run);
+    rec.n_het      = st.n_opp_run;
+    rec.n_missing  = st.n_miss_run;
     out.push_back(rec);
 
     sum.n_roh++;

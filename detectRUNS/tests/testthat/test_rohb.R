@@ -1,14 +1,14 @@
 context("Legacy ROHB binary files read by loadRUNS()")
 
 # saveRUNS() writes RDS; loadRUNS() still reads the older ROHB binary format
-# (version 2 only). These tests go away with the ROHB code (#58).
+# (version 3 only). These tests go away with the ROHB code (#58).
 
 .rohb_header <- function(version) {
   c(charToRaw("ROHB"), writeBin(as.integer(version), raw(), size = 4L),
     raw(56L))                                   # rest of the 64-byte header
 }
 
-test_that("an ROHB version 2 file is read back with the same runs", {
+test_that("an ROHB version 3 file is read back with the same runs", {
   roh <- scanRUNS(system.file("extdata", "Kijas2016_Sheep_subset.bed", package = "detectRUNS"),
                   method = "consecutive", minSNP = 15, minLengthBps = 250000,
                   verbose = FALSE)
@@ -37,11 +37,13 @@ test_that("an ROHB file with zero runs is read back", {
   expect_equal(nrow(loadRUNS(tmp)$runs), 0L)
 })
 
-test_that("an ROHB version 1 file stops with an error", {
+test_that("ROHB version 1 and 2 files stop with an error", {
   tmp <- tempfile(fileext = ".roh")
   on.exit(unlink(tmp), add = TRUE)
-  writeBin(c(.rohb_header(1L), as.raw(rep(1L, 100L))), tmp)
-  expect_error(loadRUNS(tmp), "unsupported ROHB version")
+  for (v in 1:2) {
+    writeBin(c(.rohb_header(v), as.raw(rep(1L, 100L))), tmp)
+    expect_error(loadRUNS(tmp), "unsupported ROHB version")
+  }
 })
 
 test_that("a file that is neither RDS nor ROHB stops with an error", {

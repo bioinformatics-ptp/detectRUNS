@@ -6,7 +6,7 @@
 
 
 // ---------------------------------------------------------------------------
-// ROH record: one detected run, per individual (24 bytes)
+// ROH record: one detected run, per individual (28 bytes)
 // ---------------------------------------------------------------------------
 
 struct RohRecord {
@@ -15,11 +15,11 @@ struct RohRecord {
     int32_t  start_bp;     // start position in base pairs
     int32_t  end_bp;       // end position in base pairs
     int32_t  n_snps;       // SNPs inside run (target + accepted opp + accepted miss)
-    int16_t  n_het;        // opposite-type genotypes inside run
-    int16_t  n_missing;    // missing genotypes inside run
+    int32_t  n_het;        // opposite-type genotypes inside run
+    int32_t  n_missing;    // missing genotypes inside run
 };
 
-static_assert(sizeof(RohRecord) == 24, "RohRecord must be exactly 24 bytes");
+static_assert(sizeof(RohRecord) == 28, "RohRecord must be exactly 28 bytes");
 
 
 // ---------------------------------------------------------------------------
