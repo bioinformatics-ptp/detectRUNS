@@ -16,8 +16,9 @@ The \code{RUNS} object.  For an ROHB file, a named list with element
 }
 \description{
 Reads a file written by \code{saveRUNS()} and returns the \code{RUNS}
-object.  Files in the older ROHB binary format (version 3) are also read;
-for those only the run table is available.
+object.  Files written by older development builds (ROHB versions 1 and 2)
+are not read and stop with an error; regenerate them with \code{saveRUNS()}.
+For an ROHB file only the run table is available.
 }
 \examples{
 \dontrun{
