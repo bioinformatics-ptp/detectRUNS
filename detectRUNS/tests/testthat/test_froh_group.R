@@ -93,6 +93,28 @@ test_that("Froh_inbreeding(genome_wide = FALSE) gives each animal its own chromo
   f <- f[f$id == dup_id, ]
   expect_equal(nrow(f), 2L)
   expect_false(isTRUE(all.equal(f$Chr_2[1], f$Chr_2[2])))
+
+  # exact values: each animal's own runs on the chromosome / chromosome length
+  R <- roh$runs; L <- roh$chrom_lengths
+  for (g in c("Jacobs", "Navajo-Churro")) for (ch in c("2", "24")) {
+    own_chr <- sum(R$lengthBps[R$group == g & R$id == dup_id & R$chrom == ch])
+    expect_equal(f[f$group == g, paste0("Chr_", ch)], own_chr / L$CHR_LENGTH[L$CHROMOSOME == ch])
+  }
+})
+
+test_that("an animal with no runs gets 0, not the runs of another animal with the same id", {
+  roh0 <- roh
+  roh0$runs <- roh0$runs[!(roh0$runs$group == "Navajo-Churro" & roh0$runs$id == dup_id), ]
+
+  f <- suppressMessages(Froh_inbreeding(roh0)); f <- f[f$id == dup_id, ]
+  expect_equal(nrow(f), 2L)
+  expect_equal(f$sum[match(c("Jacobs", "Navajo-Churro"), f$group)], c(want[1], 0))
+  expect_equal(f$Froh_genome[f$group == "Navajo-Churro"], 0)
+
+  f <- suppressMessages(Froh_inbreeding(roh0, genome_wide = FALSE)); f <- f[f$id == dup_id, ]
+  expect_equal(nrow(f), 2L)
+  expect_equal(unlist(f[f$group == "Navajo-Churro", c("Chr_2", "Chr_24")], use.names = FALSE), c(0, 0))
+  expect_true(f$Chr_2[f$group == "Jacobs"] > 0)
 })
 
 test_that("summaryRuns() reports each animal's own genome-wide sum", {
