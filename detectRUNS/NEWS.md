@@ -42,6 +42,12 @@
   either crashed R (bus error) or silently returned wrong runs. The expected
   size of an individual-major `.bed` is now computed with its own row length.
 
+* `Froh_inbreeding()`, `Froh_inbreedingClass()` (and so `summaryRuns()`) and
+  `plot_PatternRuns()` now identify an animal by `group` + `id`, like the FID +
+  IID of PLINK (#55). Two animals with the same `id` in different groups were
+  merged, and each one got the sum of both. Results for data without repeated
+  ids are unchanged.
+
 # detectRUNS 1.1.0
 
 ## New features
