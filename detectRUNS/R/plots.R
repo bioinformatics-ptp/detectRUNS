@@ -577,31 +577,22 @@ plot_PatternRuns <- function(runs,mapFile=NULL,method=c('sum','mean'), outputNam
     fileNameOutput <- paste('RunsPattern_',method,'.pdf',sep='') # name outputName
   }
 
-  #start calculation by method
+  #start calculation by method (per animal: group + id)
+  animal <- runs[c("group", "id")]
   if (method=="sum") {
     message("Using sum")
-    sum_by_id <- tapply(runs$lengthBps, runs$id, sum)
-    sum_ROH_genome <- data.frame(id = names(sum_by_id),
-                                 sum = as.numeric(sum_by_id) / 10^6,
-                                 stringsAsFactors = FALSE)
+    sum_ROH_genome <- .apply_by(runs$lengthBps, animal, sum, "sum")
     method="Sum"
   } else {
     message("Using mean")
-    sum_by_id <- tapply(runs$lengthBps, runs$id, mean)
-    sum_ROH_genome <- data.frame(id = names(sum_by_id),
-                                 sum = as.numeric(sum_by_id) / 10^6,
-                                 stringsAsFactors = FALSE)
+    sum_ROH_genome <- .apply_by(runs$lengthBps, animal, mean, "sum")
     method="Mean"
   }
+  sum_ROH_genome$sum <- sum_ROH_genome$sum / 10^6
 
-  #sum of ROH for Sample
-  count_by_id <- tapply(runs$lengthBps, runs$id, length)
-  count_ROH_genome <- data.frame(id = names(count_by_id),
-                                 freq = as.integer(count_by_id),
-                                 stringsAsFactors = FALSE)
-  sum_ROH_genome=merge(sum_ROH_genome,count_ROH_genome,by='id')
-  sum_ROH_genome=merge(sum_ROH_genome,unique(runs[,c("id","group")]),by='id')
-  head(sum_ROH_genome)
+  #number of ROH for Sample
+  sum_ROH_genome$freq <- as.integer(.apply_by(runs$lengthBps, animal, length, "freq")$freq)
+  sum_ROH_genome <- .id_first(sum_ROH_genome)[c("id", "sum", "freq", "group")]
 
   #RESULTS!!!!!
   p <- ggplot(data=sum_ROH_genome, aes(x=sum, y=freq, colour=group)) + geom_point()
