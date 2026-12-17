@@ -107,3 +107,8 @@ void decode_snp_row(const BedFile& bed, int snp_idx, int8_t* out);
 
 // Decode one full individual row (individual-major) into out[0..n_snps-1]
 void decode_individual_row(const BedFile& bed, int ind_idx, int8_t* out);
+
+// Decode SNPs first_snp .. first_snp+n_snps-1 for all samples into a SNP x
+// sample table: out[s * n_samples + i] is SNP first_snp+s of sample i.
+// Works for both layouts.
+void decode_snp_block(const BedFile& bed, int first_snp, int n_snps, int8_t* out);

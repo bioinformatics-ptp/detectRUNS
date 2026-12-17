@@ -282,3 +282,33 @@ void decode_individual_row(const BedFile& bed, int ind_idx, int8_t* out) {
             out[full_bytes*4 + r] = decoded[r];
     }
 }
+
+
+// ---------------------------------------------------------------------------
+// Decode a range of SNPs for all samples into a SNP x sample table, whatever
+// the layout of the file.
+// first_snp:  0-based index of the first SNP
+// n_snps:     number of SNPs in the range
+// out[]:      caller-allocated buffer of size n_snps * n_samples;
+//             out[s * n_samples + i] = SNP first_snp+s of sample i
+// ---------------------------------------------------------------------------
+
+void decode_snp_block(const BedFile& bed, int first_snp, int n_snps, int8_t* out) {
+    const size_t N = static_cast<size_t>(bed.n_samples);
+
+    if (bed.layout == BedLayout::SNP_MAJOR) {
+        for (int s = 0; s < n_snps; s++)
+            decode_snp_row(bed, first_snp + s, out + static_cast<size_t>(s) * N);
+        return;
+    }
+
+    // Individual-major: one row per sample, SNP j in byte j/4, bits (j%4)*2.
+    // Only the bytes of the requested SNPs are read.
+    for (size_t i = 0; i < N; i++) {
+        const uint8_t* row = bed.data + 3 + i * bed.col_bytes;
+        for (int s = 0; s < n_snps; s++) {
+            const int j = first_snp + s;
+            out[static_cast<size_t>(s) * N + i] = BED_LUT[row[j >> 2]][j & 3];
+        }
+    }
+}
