@@ -428,6 +428,39 @@ summaryRuns <- function(runs, mapFile=NULL, genotypeFile=NULL, Class=2, snpInRun
 }
 
 
+# Regions of consecutive SNPs whose PERCENTAGE is above `threshold_used`, one
+# row per region and group (used by tableRuns()). `snp_pct` has the columns of
+# snpInsideRuns() plus `Number` (SNP index in the map), with the rows of each
+# group together. A region ends where the next SNP is not the next in the map,
+# or is on another chromosome or in another group. The table is built from
+# vectors in one step, instead of one data.frame per region (issue #59).
+# Returns NULL when no SNP is above the threshold.
+.common_runs <- function(snp_pct, threshold_used) {
+  gs <- snp_pct[snp_pct$PERCENTAGE > threshold_used, , drop = FALSE]
+  n  <- nrow(gs)
+  if (n == 0L) return(NULL)
+
+  nums <- gs$Number
+  chrs <- gs$CHR
+  grp  <- as.character(gs$BREED)
+
+  is_break  <- c(TRUE, nums[-1L] != nums[-n] + 1L | chrs[-1L] != chrs[-n] | grp[-1L] != grp[-n])
+  isl_start <- which(is_break)
+  isl_end   <- c(isl_start[-1L] - 1L, n)
+
+  data.frame(
+    Group     = grp[isl_end],
+    Start_SNP = gs$SNP_NAME[isl_start],
+    End_SNP   = gs$SNP_NAME[isl_end],
+    chrom     = chrs[isl_start],
+    nSNP      = isl_end - isl_start + 1L,
+    from      = gs$POSITION[isl_start],
+    to        = gs$POSITION[isl_end],
+    stringsAsFactors = FALSE
+  )
+}
+
+
 #' Function to retrieve most common runs in the population
 #'
 #' This function takes in input either the run results or the output from
@@ -439,13 +472,13 @@ summaryRuns <- function(runs, mapFile=NULL, genotypeFile=NULL, Class=2, snpInRun
 #' @param genotypeFile Plink ped file (for SNP position)
 #' @param mapFile Plink map file (for SNP position)
 #' @param runs R object (dataframe) with results on detected runs
-#' @param threshold value from 0 to 1 (default 0.7) that controls the desired
-#' proportion of individuals carrying that run (e.g. 70\%)
+#' @param threshold value from 0 to 1 (default 0.5) that controls the desired
+#' proportion of individuals carrying that run (e.g. 50\%)
 #' @param SnpInRuns dataframe with the proportion of times each SNP falls inside a
 #' run in the population (output from \code{snpInsideRuns})
-#' @param nCores number of cores for parallel chromosome processing (default: all
-#'   physical cores). On Windows only 1 core is used regardless of this value,
-#'   as \code{parallel::mclapply} requires a Unix fork.
+#' @param nCores deprecated and ignored: \code{tableRuns()} no longer needs
+#'   parallel processing. Passing it gives a warning; it will be removed in a
+#'   future release.
 #'
 #' @return A dataframe with the most common runs detected in the sampled individuals
 #' (the group/population, start and end position of the run, chromosome and number of SNP
@@ -471,11 +504,14 @@ summaryRuns <- function(runs, mapFile=NULL, genotypeFile=NULL, Class=2, snpInRun
 #'
 
 tableRuns <- function(runs=NULL, SnpInRuns=NULL, genotypeFile=NULL, mapFile=NULL,
-                      threshold=0.5,
-                      nCores=parallel::detectCores(logical=FALSE)) {
+                      threshold=0.5, nCores=NULL) {
 
   if (!is.numeric(threshold) || length(threshold) != 1L || threshold < 0 || threshold > 1)
     stop("Threshold must be between 0 and 1")
+
+  if (!is.null(nCores))
+    warning("'nCores' is deprecated and ignored: tableRuns() no longer uses parallel processing",
+            call. = FALSE)
 
   runs_input     <- runs
   if (!is.null(runs)) runs <- .get_runs(runs)
@@ -498,40 +534,8 @@ tableRuns <- function(runs=NULL, SnpInRuns=NULL, genotypeFile=NULL, mapFile=NULL
       snp_pct        <- snpInsideRuns(runsC, mapC, sample_info)
       snp_pct$Number <- match(snp_pct$SNP_NAME, mapC$SNP_NAME)
 
-      group_list <- as.vector(unique(snp_pct$BREED))
-      grp_tables <- vector("list", length(group_list))
-
-      for (gi in seq_along(group_list)) {
-        grp <- group_list[gi]
-        gs  <- snp_pct[snp_pct$BREED == grp &
-                       snp_pct$PERCENTAGE > threshold_used, , drop = FALSE]
-        if (nrow(gs) == 0L) next
-
-        nums <- gs$Number
-        chrs <- gs$CHR
-        n    <- nrow(gs)
-
-        is_break  <- c(TRUE, nums[-1L] != nums[-n] + 1L | chrs[-1L] != chrs[-n])
-        isl_start <- which(is_break)
-        isl_end   <- c(isl_start[-1L] - 1L, n)
-
-        rows <- vector("list", length(isl_start))
-        for (j in seq_along(isl_start)) {
-          s <- isl_start[j]; e <- isl_end[j]
-          rows[[j]] <- data.frame(
-            Group     = as.character(gs[e, "BREED"]),
-            Start_SNP = gs[s, "SNP_NAME"],
-            End_SNP   = gs[e, "SNP_NAME"],
-            chrom     = gs[s, "CHR"],
-            nSNP      = e - s + 1L,
-            from      = gs[s, "POSITION"],
-            to        = gs[e, "POSITION"],
-            stringsAsFactors = FALSE
-          )
-        }
-        grp_tables[[gi]] <- do.call(rbind, rows)
-      }
-      do.call(rbind, grp_tables)
+      # snpInsideRuns() returns the groups one after the other
+      .common_runs(snp_pct, threshold_used)
     }
 
     chrom_results <- lapply(chroms, .one_chrom)
@@ -542,40 +546,10 @@ tableRuns <- function(runs=NULL, SnpInRuns=NULL, genotypeFile=NULL, mapFile=NULL
     all_SNPinROH        <- SnpInRuns
     all_SNPinROH$Number <- seq_len(nrow(all_SNPinROH))
 
-    group_list <- as.vector(unique(all_SNPinROH$BREED))
-    grp_tables <- vector("list", length(group_list))
-
-    for (gi in seq_along(group_list)) {
-      grp <- group_list[gi]
-      gs  <- all_SNPinROH[all_SNPinROH$BREED == grp &
-                          all_SNPinROH$PERCENTAGE > threshold_used, , drop = FALSE]
-      if (nrow(gs) == 0L) next
-
-      nums <- gs$Number
-      chrs <- gs$CHR
-      n    <- nrow(gs)
-
-      is_break  <- c(TRUE, nums[-1L] != nums[-n] + 1L | chrs[-1L] != chrs[-n])
-      isl_start <- which(is_break)
-      isl_end   <- c(isl_start[-1L] - 1L, n)
-
-      rows <- vector("list", length(isl_start))
-      for (j in seq_along(isl_start)) {
-        s <- isl_start[j]; e <- isl_end[j]
-        rows[[j]] <- data.frame(
-          Group     = as.character(gs[e, "BREED"]),
-          Start_SNP = gs[s, "SNP_NAME"],
-          End_SNP   = gs[e, "SNP_NAME"],
-          chrom     = gs[s, "CHR"],
-          nSNP      = e - s + 1L,
-          from      = gs[s, "POSITION"],
-          to        = gs[e, "POSITION"],
-          stringsAsFactors = FALSE
-        )
-      }
-      grp_tables[[gi]] <- do.call(rbind, rows)
-    }
-    final_table <- do.call(rbind, grp_tables)
+    # groups in order of first appearance, rows of each group in table order
+    group_list   <- unique(as.vector(all_SNPinROH$BREED))
+    all_SNPinROH <- all_SNPinROH[order(match(as.vector(all_SNPinROH$BREED), group_list)), , drop = FALSE]
+    final_table  <- .common_runs(all_SNPinROH, threshold_used)
 
   } else {
     stop('You gave me Runs and SNPinRuns! Please choose one!')
