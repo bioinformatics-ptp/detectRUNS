@@ -58,3 +58,29 @@ test_that("snpInsideRuns() counts the runs of each group on each SNP", {
   expect_equal(t$nSNP, c(2L, 2L))
   expect_null(.common_runs(x, 100))
 })
+
+test_that("snpInsideRuns() edge cases give the same result as before", {
+  # (checked against devel 390b65d)
+  mapC  <- data.frame(CHR = "1", SNP_NAME = paste0("s", 1:3), POSITION = c(10L, 20L, 30L),
+                      stringsAsFactors = FALSE)
+  runsC <- data.frame(POPULATION = c("A", "B"), IND = c("a1", "b1"), CHROMOSOME = "1",
+                      COUNT = 2L, START = c(10L, 20L), END = c(20L, 30L), LENGTH = 11L,
+                      stringsAsFactors = FALSE)
+  info  <- data.frame(group = c("A", "B"), id = c("a1", "b1"), stringsAsFactors = FALSE)
+
+  # no runs: NULL
+  expect_null(snpInsideRuns(runsC[0, ], mapC, info))
+
+  # a chromosome with no SNPs: no rows, and BREED has no levels
+  x <- snpInsideRuns(runsC, mapC[0, ], info)
+  expect_equal(nrow(x), 0L)
+  expect_identical(levels(x$BREED), character(0))
+
+  # POPULATION as a factor: BREED keeps all its levels, in their order
+  runsF <- runsC; runsF$POPULATION <- factor(runsF$POPULATION, levels = c("Z", "A", "B"))
+  x <- snpInsideRuns(runsF, mapC, info)
+  expect_identical(levels(x$BREED), c("Z", "A", "B"))
+  expect_equal(as.character(x$BREED), rep(c("A", "B"), each = 3))
+  expect_equal(x$COUNT, c(1L, 1L, 0L, 0L, 1L, 1L))
+  expect_identical(levels(snpInsideRuns(runsF, mapC[0, ], info)$BREED), c("Z", "A", "B"))
+})
