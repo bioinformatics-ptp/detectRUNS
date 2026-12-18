@@ -476,9 +476,9 @@ summaryRuns <- function(runs, mapFile=NULL, genotypeFile=NULL, Class=2, snpInRun
 #' proportion of individuals carrying that run (e.g. 70\%)
 #' @param SnpInRuns dataframe with the proportion of times each SNP falls inside a
 #' run in the population (output from \code{snpInsideRuns})
-#' @param nCores number of cores for parallel chromosome processing (default: all
-#'   physical cores). On Windows only 1 core is used regardless of this value,
-#'   as \code{parallel::mclapply} requires a Unix fork.
+#' @param nCores deprecated and ignored: \code{tableRuns()} no longer needs
+#'   parallel processing. Passing it gives a warning; it will be removed in a
+#'   future release.
 #'
 #' @return A dataframe with the most common runs detected in the sampled individuals
 #' (the group/population, start and end position of the run, chromosome and number of SNP
@@ -504,11 +504,14 @@ summaryRuns <- function(runs, mapFile=NULL, genotypeFile=NULL, Class=2, snpInRun
 #'
 
 tableRuns <- function(runs=NULL, SnpInRuns=NULL, genotypeFile=NULL, mapFile=NULL,
-                      threshold=0.5,
-                      nCores=parallel::detectCores(logical=FALSE)) {
+                      threshold=0.5, nCores=NULL) {
 
   if (!is.numeric(threshold) || length(threshold) != 1L || threshold < 0 || threshold > 1)
     stop("Threshold must be between 0 and 1")
+
+  if (!is.null(nCores))
+    warning("'nCores' is deprecated and ignored: tableRuns() no longer uses parallel processing",
+            call. = FALSE)
 
   runs_input     <- runs
   if (!is.null(runs)) runs <- .get_runs(runs)
