@@ -472,8 +472,8 @@ summaryRuns <- function(runs, mapFile=NULL, genotypeFile=NULL, Class=2, snpInRun
 #' @param genotypeFile Plink ped file (for SNP position)
 #' @param mapFile Plink map file (for SNP position)
 #' @param runs R object (dataframe) with results on detected runs
-#' @param threshold value from 0 to 1 (default 0.7) that controls the desired
-#' proportion of individuals carrying that run (e.g. 70\%)
+#' @param threshold value from 0 to 1 (default 0.5) that controls the desired
+#' proportion of individuals carrying that run (e.g. 50\%)
 #' @param SnpInRuns dataframe with the proportion of times each SNP falls inside a
 #' run in the population (output from \code{snpInsideRuns})
 #' @param nCores deprecated and ignored: \code{tableRuns()} no longer needs
