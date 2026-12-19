@@ -42,6 +42,17 @@
   either crashed R (bus error) or silently returned wrong runs. The expected
   size of an individual-major `.bed` is now computed with its own row length.
 
+## Documentation
+
+* The help page of `scanRUNS()` has a new section, "Differences from
+  detectRUNS 0.9.x" (#63). Since 1.0.0 the sliding method can give slightly
+  different runs from 0.9.x, as intended: windows are built per chromosome
+  (BED input), runs are split at gaps larger than `maxGap`, and a SNP whose
+  fraction of passing windows equals `threshold` is in the run (`>=`, as in
+  PLINK). For both methods `lengthBps` is now `to - from + 1`. The help of
+  `threshold` and `maxGap` and the vignette now describe the comparisons
+  correctly; a new test pins these behaviours.
+
 # detectRUNS 1.1.0
 
 ## New features
