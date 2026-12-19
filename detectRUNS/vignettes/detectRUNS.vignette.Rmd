@@ -70,14 +70,14 @@ The main entry point is `scanRUNS()`. It auto-detects the file format from the e
 
 ## Sliding-window method (BED input)
 
-The sliding-window method scans the genome with an overlapping window of `windowSize` SNPs. For each SNP, the fraction of windows in which the SNP falls in a run-compatible state (homozygous for ROHom, heterozygous for ROHet) is computed. If this fraction exceeds `1 - threshold`, the SNP is called "in run". Consecutive SNPs in run are merged into a single run if they satisfy the run-level filters.
+The sliding-window method scans each chromosome with an overlapping window of `windowSize` SNPs. A window passes when it is run-compatible (homozygous for ROHom, heterozygous for ROHet) with at most `maxOpp` opposite and `maxMiss` missing genotypes. For each SNP, the fraction of the windows containing it that pass is computed; if this fraction is at least `threshold`, the SNP is called "in run". Consecutive SNPs in run are merged into a single run, which is split where two SNPs are more than `maxGap` apart and kept if it satisfies the run-level filters. The results can differ slightly from detectRUNS 0.9.x; see the section "Differences from detectRUNS 0.9.x" in `?scanRUNS`.
 
 Key parameters:
 
 | Parameter | Description | Default |
 |---|---|---|
 | `windowSize` | Number of SNPs in the sliding window | 15 |
-| `threshold` | Max fraction of non-run windows to still call a SNP in run | 0.05 |
+| `threshold` | Minimum fraction of passing windows that contain a SNP for it to be called in run | 0.05 |
 | `minSNP` | Minimum number of SNPs in a run | 3 |
 | `maxOpp` | Max opposite-genotype SNPs allowed in the window | 1 |
 | `maxMiss` | Max missing genotypes allowed in the window | 1 |

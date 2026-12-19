@@ -63,15 +63,18 @@ If \code{FALSE} (default), detect runs of homozygosity (ROHom).}
 
 \item{minLengthBps}{Minimum run length in base pairs.  Default 1000.}
 
-\item{maxGap}{Maximum gap between consecutive SNPs (bp); a gap >= this value
-breaks a run.  Default 1e6.}
+\item{maxGap}{Maximum gap (bp) between consecutive SNPs of a run.  The
+consecutive method splits a run where the gap is \code{>= maxGap}; the
+sliding method where it is \code{> maxGap}, as PLINK
+\code{--homozyg-gap}.  Default 1e6.}
 
 \item{windowSize}{Sliding-window width in SNPs (\code{method = "sliding"}
 only).  Default 15.}
 
-\item{threshold}{Bjelland coverage-ratio threshold (strictly >); a SNP is
-called in a run when the fraction of overlapping passing windows exceeds
-this value (\code{method = "sliding"} only).  Default 0.05.}
+\item{threshold}{Bjelland coverage-ratio threshold (\code{method =
+"sliding"} only): a SNP is called in a run when the fraction of the
+windows containing it that pass is at least this value (\code{>=}), as
+PLINK \code{--homozyg-window-threshold}.  Default 0.05.}
 
 \item{minDensity}{Minimum SNP density expressed as SNPs per kbp.  Runs
 whose density falls below this threshold are discarded after detection.
@@ -129,6 +132,27 @@ Detection uses either the consecutive method (Marras et al. 2015) or the
 sliding-window method (Bjelland et al. 2013).  The BED engine is fully
 parallelised via OpenMP; the PED engine is single-threaded.
 }
+\section{Differences from detectRUNS 0.9.x}{
+
+Since version 1.0.0 the sliding method can give slightly different runs
+from 0.9.x (about 0.2\% of the runs on real data).  The changes are
+intended:
+\itemize{
+  \item Windows are built per chromosome: the first SNPs of a chromosome are
+    no longer evaluated together with the last SNPs of the previous one.
+    This applies to BED input; with PED/MAP input the windows still cross
+    chromosomes, as in 0.9.x.
+  \item A run is split where two consecutive SNPs in it are more than
+    \code{maxGap} apart; 0.9.x could return one run across the gap.
+  \item A SNP is in a run when the fraction of passing windows is at least
+    \code{threshold} (\code{>=}), as in PLINK; 0.9.x required strictly more.
+    This matters only when \code{threshold} is a multiple of
+    \code{1/windowSize}; with the defaults it has no effect.
+}
+For both methods, \code{lengthBps} is now \code{to - from + 1} (the first
+and the last SNP are both included); 0.9.x reported \code{to - from}.
+}
+
 \examples{
 \dontrun{
 # Old-style explicit paths (bed/bim/fam) — still supported
