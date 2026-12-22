@@ -48,6 +48,10 @@
   merged, and each one got the sum of both. Results for data without repeated
   ids are unchanged.
 
+* `plot_DistributionRuns()` and `summaryRuns()` no longer shift the class labels
+  of the mean run length when a class is empty (#41). The fix had been lost in a
+  merge.
+
 # detectRUNS 1.1.0
 
 ## New features
