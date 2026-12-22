@@ -435,11 +435,10 @@ PermResult permutation_roh_islands(
                 cr.n_snps, n_perm);
         R_FlushConsole();
 
-        // Decode every SNP row for this chromosome once; permutations reuse the cache.
+        // Decode the SNPs of this chromosome once (SNP x sample, from either
+        // layout of the .bed); permutations reuse the cache.
         std::vector<int8_t> chrom_genos(static_cast<size_t>(cr.n_snps) * N);
-        for (int s = 0; s < cr.n_snps; ++s)
-            decode_snp_row(bed, cr.first_snp + s,
-                           chrom_genos.data() + static_cast<size_t>(s) * N);
+        decode_snp_block(bed, cr.first_snp, cr.n_snps, chrom_genos.data());
 
         // Each thread fills its own histogram; they are added up at the end, so
         // the result does not depend on the number of threads.

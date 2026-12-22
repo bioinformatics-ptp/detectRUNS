@@ -52,6 +52,12 @@
   of the mean run length when a class is empty (#41). The fix had been lost in a
   merge.
 
+* `runsIslands()` now reads individual-major `.bed` files (one row per animal)
+  correctly (#69). It read every file as SNP-major, so on an individual-major
+  file its thresholds and islands were wrong, without any message. Both layouts
+  now give the same result, as with `scanRUNS()`; results for SNP-major files
+  are unchanged.
+
 # detectRUNS 1.1.0
 
 ## New features
