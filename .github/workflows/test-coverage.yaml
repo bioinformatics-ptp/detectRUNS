@@ -8,16 +8,35 @@ on:
 
 name: test-coverage
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test-coverage:
 
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
 
     steps:
       - uses: actions/checkout@v7
+
+      # the Ubuntu apt mirror of the runners can be very slow: keep the .deb files
+      - name: Set up the apt cache
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p ~/apt-cache/partial
+          echo "Dir::Cache::Archives \"$HOME/apt-cache\";" | sudo tee /etc/apt/apt.conf.d/99ci-cache
+          echo "APT_MONTH=$(date +%Y-%m)" >> "$GITHUB_ENV"
+
+      - uses: actions/cache@v6
+        if: runner.os == 'Linux'
+        with:
+          path: ~/apt-cache/*.deb
+          key: apt-${{ runner.os }}-${{ github.workflow }}-${{ env.APT_MONTH }}-${{ hashFiles('detectRUNS/DESCRIPTION') }}
 
       - uses: r-lib/actions/setup-r@v2
         with:

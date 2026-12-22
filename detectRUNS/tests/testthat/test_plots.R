@@ -78,3 +78,17 @@ test_that("plot_InbreedingChr runs without error", {
         )))
     )
 })
+
+test_that("an empty length class does not shift the labels of the next ones (issue #41)", {
+    # one 1 Mb and one 24 Mb run: classes 2-4, 4-8 and 8-16 are empty
+    r <- data.frame(group = "A", id = c("x1", "x2"), chrom = "2", nSNP = 20L,
+                    from = 1e6, to = c(2e6, 25e6), lengthBps = c(1e6, 24e6), stringsAsFactors = FALSE)
+    map <- system.file("extdata", "Kijas2016_Sheep_subset.map", package = "detectRUNS")
+
+    invisible(capture.output(s <- suppressMessages(summaryRuns(r, mapFile = map, snpInRuns = FALSE))))
+    expect_equal(as.character(s$summary_ROH_mean_class$CLASS), c("0-2", ">16"))
+
+    pdf(NULL); on.exit(dev.off(), add = TRUE)
+    suppressMessages(plot_DistributionRuns(r, mapFile = map, style = "MeanClass"))
+    expect_equal(as.character(ggplot2::last_plot()$data$CLASS), c("0-2", ">16"))
+})
