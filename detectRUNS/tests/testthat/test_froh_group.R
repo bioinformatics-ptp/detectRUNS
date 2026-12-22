@@ -130,3 +130,12 @@ test_that("plot_PatternRuns() has one point per animal", {
   expect_equal(nrow(p$data), length(own))
   expect_equal(d$sum[match(c("Jacobs", "Navajo-Churro"), d$group)], want / 1e6)
 })
+
+test_that("plot_PatternRuns(method = 'mean') averages each animal's own runs", {
+  r <- rbind(.two, transform(.two[2, ], group = "A"))   # A now has a 2 Mb and a 4 Mb run
+  pdf(NULL); on.exit(dev.off(), add = TRUE)
+  p <- suppressMessages(plot_PatternRuns(r, method = "mean"))
+  expect_equal(p$data$group, c("A", "B"))
+  expect_equal(p$data$sum, c(3, 4))
+  expect_equal(p$data$freq, c(2L, 1L))
+})
