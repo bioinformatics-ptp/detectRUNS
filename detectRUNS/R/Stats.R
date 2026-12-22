@@ -36,6 +36,29 @@ chromosomeLength <- function(mapFile){
 }
 
 
+# Apply FUN to x for each combination of the columns in `by` (a data.frame with
+# one row per element of x). Returns the distinct combinations, with their own
+# column types, and the result in a column called `name`. Animals are grouped
+# by group + id (FID + IID in PLINK), because the same id can appear in two
+# groups (issue #55).
+.apply_by <- function(x, by, FUN, name) {
+  key   <- do.call(paste, c(unname(as.list(by)), sep = "\001"))
+  value <- tapply(x, key, FUN)
+  out   <- by[match(names(value), key), , drop = FALSE]
+  out[[name]] <- as.numeric(value)
+  rownames(out) <- NULL
+  out
+}
+
+# Put a per-animal table in the layout the functions have always returned:
+# columns id, group, then the rest; rows ordered by id (then group).
+.id_first <- function(df) {
+  df <- df[order(df$id, df$group), c("id", "group", setdiff(names(df), c("id", "group"))), drop = FALSE]
+  rownames(df) <- NULL
+  df
+}
+
+
 #' Function to calculated Froh genome-wide or chromosome-wide
 #'
 #' This function calculates the individual inbreeding coefficients based on runs of
@@ -107,39 +130,31 @@ Froh_inbreeding <- function(runs, mapFile=NULL, genome_wide=TRUE){
   if (genome_wide) {
     message("calculating Froh on all genome")
 
-    # aggregate sum of lengthBps by individual id
-    sum_by_id <- tapply(runs$lengthBps, runs$id, sum)
-    Froh <- data.frame(id = names(sum_by_id), sum = as.numeric(sum_by_id),
-                       stringsAsFactors = FALSE)
+    # sum of lengthBps by animal (group + id)
+    Froh <- .apply_by(runs$lengthBps, runs[c("group", "id")], sum, "sum")
     Froh$Froh_genome <- Froh$sum / sum(LengthGenome$CHR_LENGTH)
 
   } else {
     message("calculating Froh chromosome by chromosome")
 
-    key <- paste(runs$id, runs$chrom, sep = "\001")
-    sum_by_id_chrom <- tapply(runs$lengthBps, key, sum)
-    parts <- strsplit(names(sum_by_id_chrom), "\001", fixed = TRUE)
-    Froh_temp <- data.frame(
-      id    = vapply(parts, `[[`, "", 1L),
-      chrom = vapply(parts, `[[`, "", 2L),
-      sum   = as.numeric(sum_by_id_chrom),
-      stringsAsFactors = FALSE
-    )
+    # sum of lengthBps by animal (group + id) and chromosome
+    Froh_temp <- .apply_by(runs$lengthBps, runs[c("group", "id", "chrom")], sum, "sum")
+    Froh_temp$chrom <- as.character(Froh_temp$chrom)
     Froh_temp <- merge(Froh_temp, LengthGenome, by.y='CHROMOSOME', by.x='chrom')
     Froh_temp$Froh <- Froh_temp$sum / Froh_temp$CHR_LENGTH
 
-    Froh <- as.data.frame(data.table::dcast(data.table::as.data.table(Froh_temp), id ~ chrom, value.var="Froh"))
+    Froh <- as.data.frame(data.table::dcast(data.table::as.data.table(Froh_temp), group + id ~ chrom, value.var="Froh"))
 
     new_list_chr <- .chrom_order(Froh_temp$chrom)
     new_list_chr1 <- paste("Chr_", new_list_chr, sep="")
-    new_list_chr <- c("id", new_list_chr)
+    new_list_chr <- c("group", "id", new_list_chr)
 
     # RESULTS!!!!!
     Froh <- Froh[new_list_chr]
-    colnames(Froh) <- c('id', new_list_chr1)
+    colnames(Froh) <- c("group", "id", new_list_chr1)
   }
 
-  Froh=merge(info_breed,Froh,by="id",all=TRUE)
+  Froh <- .id_first(merge(info_breed, Froh, by = c("group", "id"), all = TRUE))
 
   # Individuals present in sample_info but absent from runs have no ROH;
   # their Froh is 0, not NA.
@@ -233,12 +248,11 @@ Froh_inbreedingClass <- function(runs, mapFile=NULL, Class=2){
     #if subset is empty (no runs for that class) skip/continue
     if(nrow(subset_roh)<1) next
 
-    sum_by_id <- tapply(subset_roh$lengthBps, subset_roh$id, sum)
-    Froh_temp <- data.frame(id = names(sum_by_id), sum = as.numeric(sum_by_id),
-                            stringsAsFactors = FALSE)
-    Froh_temp[[paste("Froh_Class_",lo,sep="")]] =  Froh_temp$sum/sum(LengthGenome$CHR_LENGTH)
-    colnames(Froh_temp)[2]<- paste("Sum_Class_",lo,sep="")
-    Froh_Class=merge(Froh_Class,Froh_temp,by="id",all=TRUE)
+    # sum of lengthBps by animal (group + id)
+    Froh_temp <- .apply_by(subset_roh$lengthBps, subset_roh[c("group", "id")], sum,
+                         paste("Sum_Class_", lo, sep=""))
+    Froh_temp[[paste("Froh_Class_",lo,sep="")]] =  Froh_temp[[3]]/sum(LengthGenome$CHR_LENGTH)
+    Froh_Class <- .id_first(merge(Froh_Class, Froh_temp, by = c("group", "id"), all = TRUE))
   }
 
   return(Froh_Class)
@@ -357,7 +371,6 @@ summaryRuns <- function(runs, mapFile=NULL, genotypeFile=NULL, Class=2, snpInRun
   mean1_agg <- aggregate(runs$MB, by=list(group=runs$group, CLASS=runs$CLASS), FUN=mean, na.rm=TRUE)
   colnames(mean1_agg)[3] <- "sum"
   summary_ROH_mean_class <- as.data.frame(data.table::dcast(data.table::as.data.table(mean1_agg), CLASS ~ group, value.var="sum"))
-  levels(summary_ROH_mean_class$CLASS) <- name_CLASS[0:5]
 
   #RESULTS!!!!!
   mean_chr1_agg <- aggregate(runs$MB, by=list(group=runs$group, chrom=runs$chrom), FUN=mean, na.rm=TRUE)

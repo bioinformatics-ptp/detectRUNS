@@ -42,6 +42,16 @@
   either crashed R (bus error) or silently returned wrong runs. The expected
   size of an individual-major `.bed` is now computed with its own row length.
 
+* `Froh_inbreeding()`, `Froh_inbreedingClass()` (and so `summaryRuns()`) and
+  `plot_PatternRuns()` now identify an animal by `group` + `id`, like the FID +
+  IID of PLINK (#55). Two animals with the same `id` in different groups were
+  merged, and each one got the sum of both. Results for data without repeated
+  ids are unchanged.
+
+* `plot_DistributionRuns()` and `summaryRuns()` no longer shift the class labels
+  of the mean run length when a class is empty (#41). The fix had been lost in a
+  merge.
+
 * `runsIslands()` now reads individual-major `.bed` files (one row per animal)
   correctly (#69). It read every file as SNP-major, so on an individual-major
   file its thresholds and islands were wrong, without any message. Both layouts
