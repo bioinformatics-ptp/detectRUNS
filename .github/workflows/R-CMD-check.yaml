@@ -49,7 +49,7 @@ jobs:
         if: runner.os == 'Linux'
         with:
           path: ~/apt-cache/*.deb
-          key: apt-${{ runner.os }}-${{ env.APT_MONTH }}-${{ hashFiles('detectRUNS/DESCRIPTION') }}
+          key: apt-${{ runner.os }}-${{ github.workflow }}-${{ env.APT_MONTH }}-${{ hashFiles('detectRUNS/DESCRIPTION') }}
 
       - uses: r-lib/actions/setup-pandoc@v2
 
