@@ -81,6 +81,9 @@
   pages overwrote each other in one PNG, so only the last group was shown. The
   files are now `manhattan_snp_freq_1.png`, `_2.png`, and so on.
 
+* `reportRUNS()` now writes a short report saying that no runs were found when
+  the scan is empty, instead of stopping with an error (#79).
+
 ## Speed
 
 * `tableRuns()` is much faster (#59): its tables are built from vectors in one

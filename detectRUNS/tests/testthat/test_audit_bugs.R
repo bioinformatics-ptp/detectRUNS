@@ -66,3 +66,11 @@ test_that("reportRUNS() shows the SNP Manhattan plot of every group", {
   md <- readLines(res$report_file)
   for (f in basename(pages)) expect_true(any(grepl(f, md, fixed = TRUE)))
 })
+
+test_that("reportRUNS() writes a report when the scan has no runs", {
+  roh <- scanRUNS(.kijas("bed"), minSNP = 100000, nThreads = 1, verbose = FALSE)
+  for (fmt in c("markdown", "html")) {
+    res <- .report(roh, format = fmt)
+    expect_true(any(grepl("No runs were found", readLines(res$report_file))))
+  }
+})
