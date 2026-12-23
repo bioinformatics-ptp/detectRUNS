@@ -83,3 +83,22 @@ test_that("as_RUNS() keeps a total length above 2147483647 bp", {
   writeLines(c("1 s1 0 1", "2 s2 0 1"), map)
   expect_equal(as_RUNS(runs, mapFile = map)$summary$total_length_bp, 2.5e9)
 })
+
+# A and B both have animals x1, x2, x3; carriers of the run: A/x1, A/x2, B/x1
+.shared_ids <- data.frame(group = c("A", "A", "B"), id = c("x1", "x2", "x1"),
+                          chrom = "1", from = 100, to = 200)
+.pheno <- data.frame(group = rep(c("A", "B"), each = 3), id = paste0("x", 1:3),
+                     pheno = c(10, 11, 1, 9, 2, 3))
+
+test_that("runsAssociation() does not merge animals with the same id in different groups", {
+  res <- suppressMessages(runsAssociation(.shared_ids, .pheno))
+  expect_equal(res$n_animals, 3L)
+  expect_equal(res$beta, mean(c(10, 11, 9)) - mean(c(1, 2, 3)))
+})
+
+test_that("runsAssociation() stops when ids are ambiguous and 'pheno' cannot tell them apart", {
+  no_group <- .pheno[1:3, c("id", "pheno")]
+  expect_error(runsAssociation(.shared_ids, no_group), "more than one group")
+  expect_error(runsAssociation(.shared_ids, transform(.pheno, group = tolower(group))),
+               "not groups in")
+})

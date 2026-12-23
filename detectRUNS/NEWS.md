@@ -87,6 +87,11 @@
 * `as_RUNS()` now returns `total_length_bp` as a numeric value (#79). Totals
   above 2147483647 bp were `NA`.
 
+* `runsAssociation()` no longer merges animals with the same `id` in different
+  groups (#79). Such animals are now matched on `group` + `id`, so `pheno` needs
+  a `group` column; it stops if the column is missing. Data with unique ids is
+  matched on `id`, as before.
+
 ## Speed
 
 * `tableRuns()` is much faster (#59): its tables are built from vectors in one
