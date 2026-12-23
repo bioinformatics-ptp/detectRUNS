@@ -55,6 +55,7 @@ test_that("a run is split where two SNPs are more than maxGap apart (0.9.7: one 
 
 test_that("a SNP whose window fraction equals the threshold is in the run (0.9.7: strictly greater)", {
   # 60 homozygous SNPs, a heterozygote at SNP 31, threshold = 1 / windowSize
+  # equality is exact only because scan_roh.cpp compares both sides as float
   bed <- .syn_bed(rep(1, 60), seq(1000, by = 1000, length.out = 60), het_idx = 31)
   .expect_runs(.runs_i1(bed, "sliding", threshold = 1 / 15),
                c("1", "1"), c(30L, 29L), c(1000, 32000), c(30000, 60000))
