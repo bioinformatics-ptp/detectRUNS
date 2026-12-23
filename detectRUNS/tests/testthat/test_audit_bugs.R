@@ -6,7 +6,10 @@ test_that("a .bim position such as 1e+05 stops the scan instead of being read as
   f <- strsplit(bim[1], "[ \t]+")[[1]]; f[4] <- "1e+05"
   bim[1] <- paste(f, collapse = "\t")
   writeLines(bim, paste0(p, ".bim"))
-  expect_error(scanRUNS(paste0(p, ".bed"), nThreads = 1, verbose = FALSE), "not a plain integer")
+  # fread() warns that it cannot read the position as integer, then the scan stops
+  expect_warning(
+    expect_error(scanRUNS(paste0(p, ".bed"), nThreads = 1, verbose = FALSE), "not a plain integer"),
+    "Attempt to override column 4")
 })
 
 test_that("numeric parameters that do not fit an integer stop the scan (they became NA)", {
@@ -81,7 +84,8 @@ test_that("as_RUNS() keeps a total length above 2147483647 bp", {
                      lengthBps = c(1500000000L, 1000000000L))
   map <- tempfile(fileext = ".map"); on.exit(unlink(map), add = TRUE)
   writeLines(c("1 s1 0 1", "2 s2 0 1"), map)
-  expect_equal(as_RUNS(runs, mapFile = map)$summary$total_length_bp, 2.5e9)
+  expect_warning(res <- as_RUNS(runs, mapFile = map), "Neither genotypeFile nor bedFile")
+  expect_equal(res$summary$total_length_bp, 2.5e9)
 })
 
 # A and B both have animals x1, x2, x3; carriers of the run: A/x1, A/x2, B/x1
