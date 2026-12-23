@@ -3,15 +3,8 @@ context("Size of the .bed checked against the .bim/.fam (issue #52)")
 # A .bed shorter than the .bim/.fam imply was read past its end (R crashed with a
 # bus error, or zeros were read as genotypes); a longer one was read with the
 # wrong row length. Both now stop with an error before any work. The cases use a
-# copy of the Kijas example data in a temp directory.
-
-.kijas <- function(e) system.file("extdata", paste0("Kijas2016_Sheep_subset.", e), package = "detectRUNS")
-
-.copy_kijas <- function() {
-  d <- tempfile("kijas"); dir.create(d)
-  for (e in c("bed", "bim", "fam")) file.copy(.kijas(e), file.path(d, paste0("k.", e)))
-  file.path(d, "k")
-}
+# copy of the Kijas example data in a temp directory (.kijas(), .copy_kijas()
+# and .write_kijas() are in helper-bed.R).
 
 .cut_bed <- function(p, frac) {
   bed <- paste0(p, ".bed")
@@ -77,19 +70,7 @@ test_that("an individual-major .bed has its own expected size and gives the same
   # so the file is 121103 bytes instead of 121028.
   p <- .copy_kijas(); on.exit(unlink(dirname(p), recursive = TRUE), add = TRUE)
   n_snp <- length(readLines(.kijas("bim"))); n_ind <- length(readLines(.kijas("fam")))
-  rb  <- ceiling(n_ind / 4)
-  raw <- as.integer(readBin(.kijas("bed"), "raw", file.size(.kijas("bed")))[-(1:3)])
-  codes <- matrix(0L, n_ind, n_snp)                       # 2-bit genotype codes, animal x SNP
-  for (s in seq_len(n_snp)) {
-    b <- raw[((s - 1) * rb + 1):(s * rb)]
-    codes[, s] <- as.vector(rbind(b %% 4L, (b %/% 4L) %% 4L, (b %/% 16L) %% 4L, b %/% 64L))[seq_len(n_ind)]
-  }
-  pack <- function(v) {
-    v <- c(v, rep(0L, (-length(v)) %% 4)); m <- matrix(v, 4)
-    as.raw(m[1, ] + 4L * m[2, ] + 16L * m[3, ] + 64L * m[4, ])
-  }
-  writeBin(c(as.raw(c(0x6c, 0x1b, 0x00)), unlist(lapply(seq_len(n_ind), function(i) pack(codes[i, ])))),
-           paste0(p, ".bed"))
+  .write_kijas(p, "individual")
   expect_equal(file.size(paste0(p, ".bed")), 3 + n_ind * ceiling(n_snp / 4))
 
   expect_identical(as.data.frame(.scan(p)$runs),

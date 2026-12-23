@@ -42,6 +42,37 @@
   either crashed R (bus error) or silently returned wrong runs. The expected
   size of an individual-major `.bed` is now computed with its own row length.
 
+* `Froh_inbreeding()`, `Froh_inbreedingClass()` (and so `summaryRuns()`) and
+  `plot_PatternRuns()` now identify an animal by `group` + `id`, like the FID +
+  IID of PLINK (#55). Two animals with the same `id` in different groups were
+  merged, and each one got the sum of both. Results for data without repeated
+  ids are unchanged.
+
+* `plot_DistributionRuns()` and `summaryRuns()` no longer shift the class labels
+  of the mean run length when a class is empty (#41). The fix had been lost in a
+  merge.
+
+* `runsIslands()` now reads individual-major `.bed` files (one row per animal)
+  correctly (#69). It read every file as SNP-major, so on an individual-major
+  file its thresholds and islands were wrong, without any message. Both layouts
+  now give the same result, as with `scanRUNS()`; results for SNP-major files
+  are unchanged.
+
+## Speed
+
+* `tableRuns()` is much faster (#59): its tables are built from vectors in one
+  step instead of one data frame per region and per group. The output is
+  unchanged. `snpInsideRuns()`, used by `tableRuns()`,
+  `summaryRuns(snpInRuns = TRUE)`, `plot_SnpsInRuns()` and
+  `plot_manhattanRuns()`, is built the same way, with the same output.
+
+## Deprecated
+
+* The `nCores` argument of `tableRuns()` is deprecated and ignored (#59): it
+  has not been used since the parallel version was removed, and the function
+  no longer needs it. Passing it gives a warning; it will be removed in a
+  future release.
+
 ## Documentation
 
 * The help page of `scanRUNS()` has a new section, "Differences from

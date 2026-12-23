@@ -21,7 +21,7 @@ Before building or testing for the first time, install all declared dependencies
 pak::local_install_deps("detectRUNS", dependencies = TRUE)
 ```
 
-This installs: `plyr`, `iterators`, `itertools`, `ggplot2`, `reshape2`, `Rcpp`, `gridExtra`, `data.table` (Imports) and `testthat`, `knitr`, `rmarkdown`, `prettydoc` (Suggests). A C++ compiler must already be available for `Rcpp` to compile.
+This installs the Imports and Suggests listed in `detectRUNS/DESCRIPTION`. A C++ compiler must already be available for `Rcpp` to compile.
 
 If `pak` itself is not yet installed: `install.packages("pak")`.
 
@@ -43,8 +43,7 @@ devtools::build_readme("detectRUNS")          # Compile README.Rmd -> README.md 
 devtools::test("detectRUNS")
 
 # Run specific test file (path relative to package root)
-devtools::test_file("detectRUNS/tests/testthat/test_run.R")
-devtools::test_file("detectRUNS/tests/testthat/test_functions.R")
+devtools::test_file("detectRUNS/tests/testthat/test_edge_cases.R")
 
 # In R directly
 testthat::test_dir("detectRUNS/tests/testthat/")
@@ -70,21 +69,21 @@ devtools::build_vignettes("detectRUNS")
 ### Directory Structure
 The package code is located in `detectRUNS/` subdirectory:
 - **R/**: Pure R code
-  - `run.R`: Two main entry functions: `slidingRUNS.run()` and `consecutiveRUNS.run()`
+  - `scanRUNS.R`: main entry function `scanRUNS()` (PED and BED input)
+  - `run.R`: private PED helpers called by `scanRUNS()`
   - `funktionen.R`: Core utility functions for window testing, SNP classification, consecutive run detection
   - `plots.R`: All visualization functions (8+ plotting functions)
   - `Stats.R`: Statistical functions (Froh inbreeding calculation, summaries)
   - `RcppExports.R`: Auto-generated R wrappers for C++ functions (DO NOT EDIT MANUALLY)
-  - `zzz.R`: Package initialization hooks
+  - `zzz.R`: Deprecated aliases (`slidingRUNS.run()`, `consecutiveRUNS.run()`, ...) and package hooks
 
 - **src/**: C++ code (compiled with Rcpp for performance)
-  - `functions.cpp`: Performance-critical algorithms for genotype conversion, window sliding, consecutive run detection
+  - `functions.cpp`: genotype conversion, window sliding, consecutive run detection (PED path)
+  - `scan_roh.cpp`, `bed_reader.cpp`: BED engine (OpenMP)
   - `RcppExports.cpp`: Auto-generated C++ wrapper code (DO NOT EDIT MANUALLY)
 
 - **tests/testthat/**: Unit tests
-  - `test_run.R`: Tests for main detection functions (sliding vs consecutive)
-  - `test_functions.R`: Tests for utility functions (genoConvert, readMapFile, pedConvert)
-  - `test_plots.R`, `test_Stats.R`: Tests for visualization and statistics
+  - `test_*.R`: one file per topic (e.g. `test_edge_cases.R`, `test_plots.R`, `test_Stats.R`)
   - `test.ped`, `test.map`, `test.raw`: Small sample genotype/map files for testing
 
 - **vignettes/**: Documentation
@@ -97,19 +96,15 @@ The package code is located in `detectRUNS/` subdirectory:
 #### Data Flow
 1. **Input**: Plink format files (`.ped` genotype files and `.map` SNP position files)
 2. **Processing**: Two parallel detection methods:
-   - **Sliding Window**: `slidingRUNS.run()` → `slidingWindow()` (R) or `slidingWindowCpp()` (C++) → `snpInRun()` → run classification
-   - **Consecutive**: `consecutiveRUNS.run()` → `consecutiveRunsCpp()` (C++) → direct run detection per individual
-3. **Output**: Data frame with columns: group, id, chrom, nSNP, from, to, lengthBps
+   - **PED**: `scanRUNS()` → `.sliding_ped()` or `.consecutive_ped()` (`run.R`) → C++ per individual
+   - **BED**: `scanRUNS()` → `C_scan_roh_bed()`
+3. **Output**: a `RUNS` object; `$runs` has columns group, id, chrom, nSNP, from, to, lengthBps
 
 #### Key Functions
 
 **Main Detection Functions** (exported):
-- `slidingRUNS.run(genotypeFile, mapFile, windowSize=15, threshold=0.05, minSNP=3, ROHet=FALSE, ...)`
-  - Parameters control window size, SNP calling threshold, run length/density constraints
-  - Returns data frame of detected runs
-- `consecutiveRUNS.run(genotypeFile, mapFile, minSNP=15, ROHet=FALSE, ...)`
-  - Window-free direct SNP-by-SNP scanning
-  - Simpler parameter set than sliding window
+- `scanRUNS(genoFile, ..., method=c("consecutive", "sliding"), ROHet=FALSE, minSNP=3, maxOpp=1, maxMiss=1, windowSize=15, threshold=0.05, ...)`
+- `slidingRUNS.run()` and `consecutiveRUNS.run()` are deprecated wrappers around `scanRUNS()`; use `scanRUNS()` in new code
 
 **Utility Functions** (internal):
 - `genoConvert()` / `genoConvertCpp()`: Convert 0/1/2 genotypes to 0/1 (homozygous/heterozygous)
@@ -192,10 +187,7 @@ Two workflows defined in `.github/workflows/`:
 ## Key Dependencies
 
 **Imports** (required):
-- `plyr`: Data manipulation
-- `iterators`, `itertools`: Iterator utilities for window sliding
 - `ggplot2`: All plotting
-- `reshape2`: Data reshaping for plots
 - `Rcpp`: C++ compilation and integration
 - `gridExtra`: Multi-plot arrangements
 - `data.table`: Fast file reading (fread)
@@ -203,10 +195,9 @@ Two workflows defined in `.github/workflows/`:
 **Suggests** (optional, for development):
 - `testthat`: Unit testing
 - `knitr`, `rmarkdown`: Vignette building
-- `prettydoc`: Vignette HTML theme
 
 **System Requirements**:
-- R >= 3.0.0
+- R >= 4.1.0
 - C++ compiler (for Rcpp compilation)
 
 ## Important Notes
@@ -236,7 +227,7 @@ Two workflows defined in `.github/workflows/`:
 | Install all dependencies (first time) | `pak::local_install_deps("detectRUNS", dependencies = TRUE)` |
 | Load package for testing | `devtools::load_all("detectRUNS")` |
 | Run all tests | `devtools::test("detectRUNS")` |
-| Run one test file | `devtools::test_file("detectRUNS/tests/testthat/test_run.R")` |
+| Run one test file | `devtools::test_file("detectRUNS/tests/testthat/test_edge_cases.R")` |
 | Update documentation | `devtools::document("detectRUNS")` |
 | Regenerate Rcpp wrappers | `Rcpp::compileAttributes("detectRUNS")` |
 | Build vignettes | `devtools::build_vignettes("detectRUNS")` |
