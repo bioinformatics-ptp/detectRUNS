@@ -51,3 +51,18 @@ test_that("runsIslands() stops when the files are not the scanned ones", {
   expect_error(runsIslands(roh, bed_path = paste0(p, ".bed"), n_perm = 3, nThreads = 1, verbose = FALSE),
                "not the files that were scanned")
 })
+
+.report <- function(roh, ...) {
+  d <- tempfile("report"); dir.create(d)
+  suppressMessages(reportRUNS(roh, output_dir = d, prefix = "r", verbose = FALSE, ...))
+}
+
+test_that("reportRUNS() shows the SNP Manhattan plot of every group", {
+  roh <- scanRUNS(.kijas("bed"), method = "sliding", minSNP = 15, minLengthBps = 1e5,
+                  nThreads = 1, verbose = FALSE)
+  res <- .report(roh, snp_table = FALSE)
+  pages <- grep("manhattan_snp_freq", res$plots, value = TRUE)
+  expect_length(pages, length(unique(roh$runs$group)))
+  md <- readLines(res$report_file)
+  for (f in basename(pages)) expect_true(any(grepl(f, md, fixed = TRUE)))
+})

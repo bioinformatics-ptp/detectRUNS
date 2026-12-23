@@ -77,6 +77,10 @@
   when the SNPs or the number of animals differ from the scan: with another
   dataset in `bed_path` it read past the end of `snp_freq`.
 
+* `reportRUNS()` now shows the SNP Manhattan plot of every group (#79). The
+  pages overwrote each other in one PNG, so only the last group was shown. The
+  files are now `manhattan_snp_freq_1.png`, `_2.png`, and so on.
+
 ## Speed
 
 * `tableRuns()` is much faster (#59): its tables are built from vectors in one
