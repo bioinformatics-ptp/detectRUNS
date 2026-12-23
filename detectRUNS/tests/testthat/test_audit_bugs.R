@@ -10,6 +10,14 @@ test_that("a .bim position such as 1e+05 stops the scan instead of being read as
   expect_warning(
     expect_error(scanRUNS(paste0(p, ".bed"), nThreads = 1, verbose = FALSE), "not a plain integer"),
     "Attempt to override column 4")
+
+  # above the integer limit: std::stoi() threw its own, unreadable, error
+  f[4] <- "3000000000"
+  bim[1] <- paste(f, collapse = "\t")
+  writeLines(bim, paste0(p, ".bim"))
+  expect_warning(
+    expect_error(scanRUNS(paste0(p, ".bed"), nThreads = 1, verbose = FALSE), "not a plain integer"),
+    "Attempt to override column 4")
 })
 
 test_that("numeric parameters that do not fit an integer stop the scan (they became NA)", {

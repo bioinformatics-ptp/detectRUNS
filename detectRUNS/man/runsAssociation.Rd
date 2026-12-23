@@ -15,8 +15,9 @@ Must contain columns: \code{id}, \code{chrom}, \code{from}, \code{to}.}
 individual IDs in \code{runs}) and a numeric
 phenotype column. An \code{id} found in several groups is a different
 animal in each: add a \code{group} column (as in \code{runs}) to tell them
-apart. Duplicated animals are not allowed. Individuals with \code{NA} in the phenotype column are
-excluded from regression but still count toward frequency calculations.}
+apart. Duplicated animals are not allowed. Individuals with \code{NA} in the
+phenotype column are excluded from regression but still count toward
+frequency calculations.}
 
 \item{minFreq}{minimum fraction of individuals (0, 1] that must carry a run
 region for it to be tested. Frequency is computed over all individuals in

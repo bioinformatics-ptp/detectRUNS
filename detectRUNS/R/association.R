@@ -16,8 +16,9 @@
 #'   individual IDs in \code{runs}) and a numeric
 #'   phenotype column. An \code{id} found in several groups is a different
 #'   animal in each: add a \code{group} column (as in \code{runs}) to tell them
-#'   apart. Duplicated animals are not allowed. Individuals with \code{NA} in the phenotype column are
-#'   excluded from regression but still count toward frequency calculations.
+#'   apart. Duplicated animals are not allowed. Individuals with \code{NA} in the
+#'   phenotype column are excluded from regression but still count toward
+#'   frequency calculations.
 #' @param minFreq minimum fraction of individuals (0, 1] that must carry a run
 #'   region for it to be tested. Frequency is computed over all individuals in
 #'   \code{pheno}; animals absent from \code{runs} are treated as non-carriers.
@@ -113,6 +114,7 @@ runsAssociation <- function(runs, pheno, minFreq = 0.10, phenoCol = "pheno") {
       as.data.frame(runs_df)[c("group", "id")]))
   }
   shared <- intersect(animals$id[duplicated(animals$id)], pheno$id)
+  # pheno$group is used only when ids are shared or duplicated, else it is ignored
   if ("group" %in% names(pheno) && !is.null(animals) &&
       (length(shared) || anyDuplicated(pheno$id))) {
     key <- function(d) paste(d$group, d$id, sep = "\001")
