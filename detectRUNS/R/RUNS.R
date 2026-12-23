@@ -225,10 +225,11 @@ as_RUNS <- function(runs,
 .build_summary_from_runs <- function(runs, sample_info) {
   if (nrow(runs) == 0L) {
     out                 <- sample_info
-    out$n_ROH           <- 0L
-    out$total_length_bp <- 0
-    out$mean_length     <- 0
-    out$n_snps_in_roh   <- 0L
+    # sample_info has no rows when it was built from the (empty) runs
+    out$n_ROH           <- integer(nrow(out))
+    out$total_length_bp <- numeric(nrow(out))
+    out$mean_length     <- numeric(nrow(out))
+    out$n_snps_in_roh   <- integer(nrow(out))
     return(out)
   }
   key   <- paste(runs$group, runs$id, sep = "\001")

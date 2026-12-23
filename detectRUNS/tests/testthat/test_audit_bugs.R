@@ -127,3 +127,73 @@ test_that("tableRunsCpp() gives the same regions as tableRuns()", {
   expect_equal(res$nSNP, c(3, 1))
   expect_equal(res$to, c(3000, 6000))
 })
+
+test_that("runsAssociation() keeps an animal without runs, known only from sample_info", {
+  runs <- data.frame(group = c("A", "B"), id = c("x1", "x2"), chrom = "1", from = 100, to = 200)
+  # B/x1 has no runs: only sample_info tells that x1 is two different animals
+  roh <- structure(list(runs = runs, sample_info = data.frame(group = c("A", "B", "B"),
+                                                              id = c("x1", "x2", "x1"))),
+                   class = "RUNS")
+  pheno <- data.frame(group = c("A", "B", "B"), id = c("x1", "x2", "x1"), pheno = c(10, 8, 1))
+  res <- suppressMessages(runsAssociation(roh, pheno))
+  expect_equal(res$n_animals, 2L)
+  expect_equal(res$beta, mean(c(10, 8)) - 1)
+  expect_error(runsAssociation(roh, pheno[1:2, c("id", "pheno")]), "more than one group")
+})
+
+test_that("as_RUNS() accepts a table with no runs", {
+  runs <- data.frame(group = character(), id = character(), chrom = character(), nSNP = integer(),
+                     from = integer(), to = integer(), lengthBps = integer())
+  map <- tempfile(fileext = ".map"); on.exit(unlink(map), add = TRUE)
+  writeLines("1 s1 0 1", map)
+  res <- suppressWarnings(as_RUNS(runs, mapFile = map))
+  expect_equal(nrow(res$runs), 0L)
+  expect_equal(sum(res$summary$n_ROH), 0)
+  expect_equal(sum(res$summary$total_length_bp), 0)
+})
+
+.empty_scan <- function() scanRUNS(.kijas("bed"), minSNP = 100000, nThreads = 1, verbose = FALSE)
+
+test_that("the report of an empty scan falls back to 'RUNS' when the type is unknown", {
+  roh <- .empty_scan()
+  roh$type <- NULL
+  res <- .report(roh, format = "markdown")
+  expect_match(readLines(res$report_file)[1], "RUNS Analysis Report")
+})
+
+test_that("reportRUNS() passes the report to rmarkdown::render() for a PDF", {
+  # mocked: this runs also where LaTeX is not installed
+  skip_if_not_installed("rmarkdown")
+  seen <- NULL
+  local_mocked_bindings(render = function(input, output_file, output_format, ...) {
+    seen <<- list(md = readLines(input), format = output_format)
+    writeLines("pdf", output_file)
+  }, .package = "rmarkdown")
+  res <- .report(.empty_scan(), format = "pdf")
+  expect_equal(seen$format, "pdf_document")
+  expect_true(any(grepl("No runs were found", seen$md)))
+  expect_match(res$report_file, "[.]pdf$")
+  expect_false(file.exists(sub("pdf$", "md", res$report_file)))
+})
+
+test_that("reportRUNS() writes a real PDF, with and without runs", {
+  skip_on_cran()
+  skip_if_not_installed("rmarkdown")
+  skip_if_not(nzchar(Sys.which("pdflatex")) && rmarkdown::pandoc_available(), "no LaTeX or pandoc")
+  full <- scanRUNS(.kijas("bed"), method = "sliding", minSNP = 15, minLengthBps = 1e5,
+                   nThreads = 1, verbose = FALSE)
+  for (roh in list(.empty_scan(), full)) {
+    res <- .report(roh, format = "pdf")
+    expect_gt(file.size(res$report_file), 1000)
+  }
+})
+
+test_that("the permutation engine rejects a snp_freq of the wrong length", {
+  p <- .kijas("bed")
+  base <- sub("[.]bed$", "", p)
+  expect_error(
+    detectRUNS:::C_perm_roh_islands(p, paste0(base, ".bim"), paste0(base, ".fam"), 1:3,
+                                    0L, 0L, 15L, 1L, 1L, 1000L, 1000000L, 15L, 0.05,
+                                    1L, 1L, 0.99, 1L),
+    "snp_freq has 3 values")
+})
