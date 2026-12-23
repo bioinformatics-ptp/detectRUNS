@@ -120,9 +120,8 @@
 #' @param maxMiss Maximum number of missing genotypes allowed inside a run
 #'   (consecutive) or a window (sliding).  Default 1.
 #' @param minLengthBps Minimum run length in base pairs.  Default 1000.
-#' @param maxGap Maximum gap (bp) between consecutive SNPs of a run.  The
-#'   consecutive method splits a run where the gap is \code{>= maxGap}; the
-#'   sliding method where it is \code{> maxGap}, as PLINK
+#' @param maxGap Maximum gap (bp) between consecutive SNPs of a run.  A run is
+#'   split where the gap is \code{> maxGap}, as PLINK
 #'   \code{--homozyg-gap}.  Default 1e6.
 #' @param windowSize Sliding-window width in SNPs (\code{method = "sliding"}
 #'   only).  Default 15.
@@ -170,6 +169,9 @@
 #'     This matters only when \code{threshold} is a multiple of
 #'     \code{1/windowSize}; with the defaults it has no effect.
 #' }
+#' With the consecutive method, a gap of exactly \code{maxGap} no longer splits
+#' a run (0.9.x split it).
+#'
 #' For both methods, \code{lengthBps} is now \code{to - from + 1} (the first
 #' and the last SNP are both included); 0.9.x reported \code{to - from}.
 #'

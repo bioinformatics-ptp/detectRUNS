@@ -35,7 +35,7 @@ createRUNdf(
 
 \item{maxMissRun}{max n. of missing SNPs in the run (not in the window!)}
 
-\item{maxGap}{max distance (bp) between consecutive SNPs; a gap >= this value breaks a run}
+\item{maxGap}{max distance (bp) between consecutive SNPs; a gap > this value breaks a run}
 }
 \value{
 a data.frame with RUNS per animal

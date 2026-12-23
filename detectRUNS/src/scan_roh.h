@@ -44,7 +44,7 @@ struct ScanParams {
     int      max_opposite;  // consecutive: max opp SNPs in run; sliding: max opp in window
     int      max_missing;   // consecutive: max missing in run;  sliding: max missing in window
     int      min_length_bp; // minimum run length in base pairs
-    int      max_gap;       // max gap between consecutive SNPs (bp); >= breaks a run
+    int      max_gap;       // max gap between consecutive SNPs (bp); > breaks a run
     int      window_size;   // sliding window only: window width in SNPs
     double   threshold;     // sliding window only: Bjelland coverage ratio threshold (>)
     int      n_threads;     // number of OpenMP threads (1 = single-threaded)

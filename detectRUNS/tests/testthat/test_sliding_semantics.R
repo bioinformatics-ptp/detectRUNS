@@ -62,12 +62,23 @@ test_that("a SNP whose window fraction equals the threshold is in the run (0.9.7
   # 0.9.7: nSNP = 29 (1000-29000) and 28 (33000-60000): SNPs 30 and 32 were left out
 })
 
-test_that("a gap of exactly maxGap splits a consecutive run but not a sliding run", {
-  # 60 homozygous SNPs, a gap of exactly 1 Mb (= maxGap) between SNP 30 and SNP 31:
-  # consecutive splits at gap >= maxGap, sliding at gap > maxGap (as PLINK --homozyg-gap)
-  bed <- .syn_bed(rep(1, 60), c(seq(1000, by = 1000, length.out = 30), 30000 + 1e6 + seq(0, by = 1000, length.out = 30)),
-                  het_idx = integer())
-  .expect_runs(.runs_i1(bed, "consecutive"),
-               c("1", "1"), c(30L, 30L), c(1000, 1030000), c(30000, 1059000))
-  .expect_runs(.runs_i1(bed, "sliding"), "1", 60L, 1000, 1059000)
+test_that("a gap of exactly maxGap does not split a run, one bp more does (issue #78)", {
+  # 60 homozygous SNPs, gap between SNP 30 and SNP 31: both methods split only at gap > maxGap (as PLINK --homozyg-gap)
+  gap_bed <- function(gap) .syn_bed(rep(1, 60), c(seq(1000, by = 1000, length.out = 30),
+                                                  30000 + gap + seq(0, by = 1000, length.out = 30)), het_idx = integer())
+  for (m in c("consecutive", "sliding")) {
+    .expect_runs(.runs_i1(gap_bed(1e6), m), "1", 60L, 1000, 1059000)
+    .expect_runs(.runs_i1(gap_bed(1e6 + 1), m),
+                 c("1", "1"), c(30L, 30L), c(1000, 1030001), c(30000, 1059001))
+  }
+})
+
+test_that("the PED consecutive engines keep a run over a gap of exactly maxGap (issue #78)", {
+  map <- data.frame(Chrom = "1", SNP = paste0("s", 1:6), cM = 0, bps = c(1:3, 1e6 + 3:5) * 1)
+  ind <- list(FID = "G1", IID = "i1")
+  for (f in list(consecutiveRunsCpp, detectRUNS:::consecutiveRuns)) {
+    r <- f(rep(0L, 6), ind, map, ROHet = FALSE, minSNP = 3, maxOppositeGenotype = 0, maxMiss = 0,
+           minLengthBps = 1, maxGap = 1e6)
+    expect_equal(r$nSNP, 6)
+  }
 })

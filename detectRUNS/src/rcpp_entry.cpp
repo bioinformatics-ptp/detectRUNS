@@ -110,7 +110,7 @@ static Rcpp::DataFrame build_summary_df(
 //' @param max_opposite Max opposite-type genotypes in a run (consecutive) or window (sliding)
 //' @param max_missing Max missing genotypes in a run (consecutive) or window (sliding)
 //' @param min_length_bp Minimum run length in base pairs
-//' @param max_gap Max gap between consecutive SNPs (bp); >= this breaks a run
+//' @param max_gap Max gap between consecutive SNPs (bp); > this breaks a run
 //' @param window_size Window width in SNPs (method=1 only)
 //' @param threshold Bjelland coverage ratio threshold, strictly > (method=1 only)
 //' @param n_threads Number of OpenMP threads (1 = single-threaded)

@@ -40,7 +40,7 @@ C_scan_roh_bed(
 
 \item{min_length_bp}{Minimum run length in base pairs}
 
-\item{max_gap}{Max gap between consecutive SNPs (bp); >= this breaks a run}
+\item{max_gap}{Max gap between consecutive SNPs (bp); > this breaks a run}
 
 \item{window_size}{Window width in SNPs (method=1 only)}
 

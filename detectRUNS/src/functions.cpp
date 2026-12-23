@@ -645,7 +645,7 @@ DataFrame consecutiveRunsCpp(IntegerVector indGeno, List individual, DataFrame m
     gap = currentPos - lastPos;
 
     // check if current gap is larger than max allowed gap. No matter current SNP
-    if (gap >= maxGap) {
+    if (gap > maxGap) {
       if(flag_run == true && run_data.runH >= minSNP && run_data.lengte >= minLengthBps) {
         // debug
         // Rcout << "Update RUN: gap size exceeded" << std::endl;
