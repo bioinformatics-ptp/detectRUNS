@@ -74,3 +74,12 @@ test_that("reportRUNS() writes a report when the scan has no runs", {
     expect_true(any(grepl("No runs were found", readLines(res$report_file))))
   }
 })
+
+test_that("as_RUNS() keeps a total length above 2147483647 bp", {
+  runs <- data.frame(group = "A", id = "x", chrom = c("1", "2"), nSNP = 100L,
+                     from = 1L, to = c(1500000000L, 1000000000L),
+                     lengthBps = c(1500000000L, 1000000000L))
+  map <- tempfile(fileext = ".map"); on.exit(unlink(map), add = TRUE)
+  writeLines(c("1 s1 0 1", "2 s2 0 1"), map)
+  expect_equal(as_RUNS(runs, mapFile = map)$summary$total_length_bp, 2.5e9)
+})

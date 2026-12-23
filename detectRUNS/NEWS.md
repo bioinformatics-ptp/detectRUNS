@@ -84,6 +84,9 @@
 * `reportRUNS()` now writes a short report saying that no runs were found when
   the scan is empty, instead of stopping with an error (#79).
 
+* `as_RUNS()` now returns `total_length_bp` as a numeric value (#79). Totals
+  above 2147483647 bp were `NA`.
+
 ## Speed
 
 * `tableRuns()` is much faster (#59): its tables are built from vectors in one
