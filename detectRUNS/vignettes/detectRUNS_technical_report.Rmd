@@ -291,7 +291,7 @@ Contiguous SNPs in a ROH form a run. Post-filtering applies:
 A run extends as long as consecutive SNPs satisfy:
 
 $$\text{geno}(j) = \text{target} \;\; \text{OR} \;\; \text{geno}(j) = \text{miss} \;\; (\text{up to maxMiss accumulated})$$
-$$\text{AND} \;\; \text{gap}(j-1, j) < \text{maxGap}$$
+$$\text{AND} \;\; \text{gap}(j-1, j) \leq \text{maxGap}$$
 
 A run ends when an opposite-type genotype is encountered (up to `maxOpp` tolerated) or when a gap exceeds `maxGap`. At each chromosome boundary, all running states are reset.
 

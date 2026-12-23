@@ -110,7 +110,7 @@ static void update_consec(
     }
 
     // --- Gap check ---
-    if (snp.bp_pos - s.last_bp >= p.max_gap) {
+    if (snp.bp_pos - s.last_bp > p.max_gap) {
         if (s.in_run) {
             emit_consec(s, sample_idx, p, out, sum, snp_freq);
             s.in_run = 0;

@@ -84,6 +84,14 @@
   `threshold` and `maxGap` and the vignette now describe the comparisons
   correctly; a new test pins these behaviours.
 
+## Changed results
+
+* A gap of exactly `maxGap` between two SNPs no longer splits a run with the
+  consecutive method (#78): a run is split only where the gap is larger than
+  `maxGap`, as with the sliding method and PLINK. Results change only when two
+  consecutive SNPs are exactly `maxGap` apart. This also applies to the null
+  model of `runsIslands()`.
+
 # detectRUNS 1.1.0
 
 ## New features

@@ -88,7 +88,7 @@ static void update_consec_perm(
     std::vector<int32_t>&   snp_freq_out)
 {
     // Gap check — no chromosome boundary here (single-chrom function)
-    if (st.in_run && bp - st.last_bp >= p.max_gap) {
+    if (st.in_run && bp - st.last_bp > p.max_gap) {
         emit_consec_perm(st, p, snp_freq_out);
         st.in_run = 0;
     }
