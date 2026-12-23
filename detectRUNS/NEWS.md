@@ -72,6 +72,11 @@
   `$runs` but still counted in `$summary` and `$snp_freq`, which
   `runsIslands()` uses. `$runs` is unchanged.
 
+* `runsIslands()` now reads the `.bim` and `.fam` that were given to `scanRUNS()`
+  (`bimFile`, `famFile`), not the ones next to the `.bed` (#79). It also stops
+  when the SNPs or the number of animals differ from the scan: with another
+  dataset in `bed_path` it read past the end of `snp_freq`.
+
 ## Speed
 
 * `tableRuns()` is much faster (#59): its tables are built from vectors in one

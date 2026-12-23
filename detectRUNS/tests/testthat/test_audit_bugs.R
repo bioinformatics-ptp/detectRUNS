@@ -28,3 +28,26 @@ test_that("runs removed by maxOppRun, maxMissRun and minDensity are not counted"
     expect_equal(sum(r$summary$n_snps_in_roh), sum(r$runs$nSNP))
   }
 })
+
+# scan of a Kijas copy, with a .bim whose column `col` was changed by `edit`
+.scan_edited_bim <- function(p, col, edit) {
+  bim <- utils::read.table(paste0(p, ".bim"), colClasses = "character")
+  bim[[col]] <- edit(bim[[col]])
+  utils::write.table(bim, paste0(p, ".new.bim"), quote = FALSE, row.names = FALSE, col.names = FALSE)
+  scanRUNS(paste0(p, ".bed"), bimFile = paste0(p, ".new.bim"), method = "consecutive",
+           minSNP = 15, nThreads = 1, verbose = FALSE)
+}
+
+test_that("runsIslands() reads the .bim that was scanned, not the one next to the .bed", {
+  p <- .copy_kijas(); on.exit(unlink(dirname(p), recursive = TRUE), add = TRUE)
+  roh <- .scan_edited_bim(p, 1, function(x) paste0("chr", x))
+  isl <- runsIslands(roh, n_perm = 3, seed = 1, nThreads = 1, verbose = FALSE)
+  expect_false(anyNA(isl$snp_table$threshold))
+})
+
+test_that("runsIslands() stops when the files are not the scanned ones", {
+  p <- .copy_kijas(); on.exit(unlink(dirname(p), recursive = TRUE), add = TRUE)
+  roh <- .scan_edited_bim(p, 2, function(x) paste0("other_", x))
+  expect_error(runsIslands(roh, bed_path = paste0(p, ".bed"), n_perm = 3, nThreads = 1, verbose = FALSE),
+               "not the files that were scanned")
+})

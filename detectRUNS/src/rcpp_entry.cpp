@@ -387,6 +387,9 @@ Rcpp::List C_perm_roh_islands(
     params.verbose       = false;
 
     std::vector<int32_t> real_freq(snp_freq_r.begin(), snp_freq_r.end());
+    if (static_cast<int>(real_freq.size()) != n_snps)
+        Rcpp::stop("snp_freq has %d values but the .bim has %d SNPs",
+                   static_cast<int>(real_freq.size()), n_snps);
 
     BedFile bed = open_bed(bed_path, n_samples, n_snps);
     PermResult pr;
