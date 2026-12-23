@@ -1,7 +1,6 @@
 ---
 name: cran-check
 description: Prepare and verify the detectRUNS R package for CRAN submission. Checks version (no dev suffix), NEWS.md entry, cran-comments.md, then runs R CMD check --as-cran. Use when the user wants to submit to CRAN, prepare a release, or run pre-CRAN checks.
-tools: Read, Edit, PowerShell, Glob, Bash
 ---
 
 # CRAN Submission Checker
@@ -51,7 +50,7 @@ Run the check from the repo root using devtools, which sets the correct CRAN-equ
 Rscript -e "devtools::check('detectRUNS', remote = TRUE, manual = TRUE, error_on = 'never')"
 ```
 
-- `remote = TRUE` — checks for packages only available on CRAN (not just locally)
+- `remote = TRUE` — runs the CRAN incoming checks that need network access (e.g. URL checks)
 - `manual = TRUE` — builds the PDF manual (requires LaTeX; skip with `manual = FALSE` if LaTeX is not available)
 - `error_on = 'never'` — show full output even if there are errors/warnings
 
