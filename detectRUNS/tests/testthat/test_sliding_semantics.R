@@ -74,11 +74,21 @@ test_that("a gap of exactly maxGap does not split a run, one bp more does (issue
 })
 
 test_that("the PED consecutive engines keep a run over a gap of exactly maxGap (issue #78)", {
-  map <- data.frame(Chrom = "1", SNP = paste0("s", 1:6), cM = 0, bps = c(1:3, 1e6 + 3:5) * 1)
+  map <- data.frame(Chrom = "1", SNP = paste0("s", 1:6), cM = 0, bps = c(1:3, 1e6 + 3:5))
   ind <- list(FID = "G1", IID = "i1")
   for (f in list(consecutiveRunsCpp, detectRUNS:::consecutiveRuns)) {
     r <- f(rep(0L, 6), ind, map, ROHet = FALSE, minSNP = 3, maxOppositeGenotype = 0, maxMiss = 0,
            minLengthBps = 1, maxGap = 1e6)
     expect_equal(r$nSNP, 6)
   }
+})
+
+test_that("the runsIslands() null model keeps a run over a gap of exactly maxGap (issue #78)", {
+  # identical animals, so every permutation equals the real scan; minSNP = 40 drops both 30-SNP halves of a split run
+  bed <- .syn_bed(rep(1, 60), c(seq(1000, by = 1000, length.out = 30), seq(1030000, by = 1000, length.out = 30)),
+                  het_idx = integer())
+  roh <- scanRUNS(bed, method = "consecutive", minSNP = 40, maxOpp = 0, maxMiss = 0, maxGap = 1e6,
+                  minLengthBps = 1, minDensity = 0, nThreads = 1, verbose = FALSE)
+  res <- runsIslands(roh, n_perm = 2, seed = 1, nThreads = 1, verbose = FALSE)
+  expect_equal(unname(res$thresholds), 3)
 })
