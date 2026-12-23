@@ -62,6 +62,11 @@
   plain integer (#79). A value such as `1e+05`, which `write.table()` writes for
   100000, was read as 1, so runs had wrong coordinates and lengths.
 
+* `scanRUNS()` with binary input now stops when `minSNP`, `maxOpp`, `maxMiss`,
+  `minLengthBps`, `maxGap` or `windowSize` is not finite or is larger than
+  2147483647 (#79). `maxGap = Inf` or `3e9` returned zero runs without any
+  message.
+
 ## Speed
 
 * `tableRuns()` is much faster (#59): its tables are built from vectors in one

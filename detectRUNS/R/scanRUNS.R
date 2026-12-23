@@ -316,6 +316,17 @@ scanRUNS <- function(
         # read the .bim first: it also checks the chromosome names
         bim <- as.data.frame(readBimFile(bim_path))
 
+        # as.integer() would turn Inf or 3e9 into NA, and the scan returns no runs
+        int_args <- list(minSNP = minSNP, maxOpp = maxOpp, maxMiss = maxMiss,
+                         minLengthBps = minLengthBps, maxGap = maxGap,
+                         windowSize = windowSize)
+        for (arg in names(int_args)) {
+            v <- int_args[[arg]]
+            if (length(v) != 1L || !is.finite(v) || v > .Machine$integer.max)
+                stop(arg, " must be a finite number not larger than ",
+                     .Machine$integer.max)
+        }
+
         result <- C_scan_roh_bed(
             bed_path      = bed_path,
             bim_path      = bim_path,
