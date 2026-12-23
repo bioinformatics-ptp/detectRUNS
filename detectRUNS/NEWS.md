@@ -58,6 +58,48 @@
   now give the same result, as with `scanRUNS()`; results for SNP-major files
   are unchanged.
 
+* `scanRUNS()` and `runsIslands()` now stop on a `.bim` position that is not a
+  plain integer (#79). A value such as `1e+05`, which `write.table()` writes for
+  100000, was read as 1, so runs had wrong coordinates and lengths.
+
+* `scanRUNS()` with binary input now stops when `minSNP`, `maxOpp`, `maxMiss`,
+  `minLengthBps`, `maxGap` or `windowSize` is not finite or is larger than
+  2147483647 (#79). `maxGap = Inf` or `3e9` returned zero runs without any
+  message.
+
+* `scanRUNS()` with binary input now applies `maxOppRun`, `maxMissRun` and
+  `minDensity` while scanning (#79). The discarded runs were removed from
+  `$runs` but still counted in `$summary` and `$snp_freq`, which
+  `runsIslands()` uses. `$runs` is unchanged.
+
+* `runsIslands()` now reads the `.bim` and `.fam` that were given to `scanRUNS()`
+  (`bimFile`, `famFile`), not the ones next to the `.bed` (#79). It also stops
+  when the SNPs or the number of animals differ from the scan: with another
+  dataset in `bed_path` it read past the end of `snp_freq`.
+
+* `reportRUNS()` now shows the SNP Manhattan plot of every group (#79). The
+  pages overwrote each other in one PNG, so only the last group was shown. The
+  files are now `manhattan_snp_freq_1.png`, `_2.png`, and so on.
+
+* `reportRUNS()` now writes a short report saying that no runs were found when
+  the scan is empty, instead of stopping with an error (#79).
+
+* `as_RUNS()` now returns `total_length_bp` as a numeric value (#79). Totals
+  above 2147483647 bp were `NA`.
+
+* `as_RUNS()` now accepts a table with no runs when neither `genotypeFile` nor
+  `bedFile` is given (#79). It stopped with an error.
+
+* `runsAssociation()` no longer merges animals with the same `id` in different
+  groups (#79). Such animals are now matched on `group` + `id`, so `pheno` needs
+  a `group` column; it stops if the column is missing. Data with unique ids is
+  matched on `id`, as before.
+
+* `tableRunsCpp()` now calls `tableRuns()` and gives the same regions (#79). Its
+  C++ code did not count the last SNP of a chromosome and group, and joined it
+  to the open region even when not adjacent. Regions of one SNP are now listed,
+  as by `tableRuns()`.
+
 ## Speed
 
 * `tableRuns()` is much faster (#59): its tables are built from vectors in one

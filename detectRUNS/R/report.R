@@ -135,7 +135,7 @@ reportRUNS <- function(
   plot_dir    <- NA_character_
   saved_plots <- character()
 
-  if (include_plots) {
+  if (include_plots && nrow(runs$runs) > 0L) {
     plot_dir <- file.path(output_dir, paste0(prefix, "_plots"))
     dir.create(plot_dir, showWarnings = FALSE, recursive = TRUE)
   }
@@ -146,9 +146,14 @@ reportRUNS <- function(
   # Helper: save one plot via png device
   # Handles both base-graphics functions and functions returning ggplot objects.
   # --------------------------------------------------------------------------
-  .save_plot <- function(tag, fn, ...) {
+  # paged = TRUE for functions that draw one page per group: one file per page
+  .save_plot <- function(tag, fn, ..., paged = FALSE) {
     if (is.na(plot_dir)) return(NULL)
-    path <- file.path(plot_dir, paste0(tag, ".png"))
+    file_name <- paste0(tag, if (paged) "_%d", ".png")
+    path    <- file.path(plot_dir, file_name)
+    pattern <- paste0("^", tag, "_[0-9]+[.]png$")
+    if (paged)  # pages of a previous report with the same prefix
+      unlink(list.files(plot_dir, pattern, full.names = TRUE))
     ok   <- tryCatch({
       grDevices::png(path,
                      width  = round(plot_width  * 120),
@@ -172,8 +177,55 @@ reportRUNS <- function(
       FALSE
     })
     if (!ok) return(NULL)
-    saved_plots <<- c(saved_plots, stats::setNames(normalizePath(path), tag))
-    file.path(paste0(prefix, "_plots"), paste0(tag, ".png"))
+    tags <- tag
+    if (paged) {
+      pages     <- seq_along(list.files(plot_dir, pattern))
+      file_name <- sprintf(file_name, pages)
+      tags      <- paste0(tag, "_", pages)
+    }
+    saved_plots <<- c(saved_plots, stats::setNames(
+      normalizePath(file.path(plot_dir, file_name)), tags))
+    file.path(paste0(prefix, "_plots"), file_name)
+  }
+
+  # --------------------------------------------------------------------------
+  # Helper: write the markdown lines in the requested format
+  # --------------------------------------------------------------------------
+  .write_report <- function(md, run_type) {
+    writeLines(md, md_file)
+
+    if (format == "html") {
+      html_lines <- .md_to_html_report(
+        md, title = sprintf("detectRUNS %s Report", run_type))
+      # Inline all PNG images as base64 data URIs so the HTML is self-contained
+      # and opens correctly from any location (file://, browser, email, etc.)
+      html_lines <- .inline_images_base64(html_lines, output_dir)
+      writeLines(html_lines, report_file)
+      .msg(sprintf("reportRUNS: HTML written to %s", report_file))
+
+    } else if (format == "pdf") {
+      rmarkdown::render(md_file, output_file = report_file,
+                        output_format = "pdf_document", quiet = !verbose)
+      .msg(sprintf("reportRUNS: PDF written to %s", report_file))
+
+    } else {
+      report_file <- md_file
+      .msg(sprintf("reportRUNS: Markdown written to %s", report_file))
+    }
+
+    if (format != "markdown" && file.exists(md_file))
+      file.remove(md_file)
+  }
+
+  if (nrow(runs$runs) == 0L) {
+    run_type <- if (!is.null(runs$type)) runs$type else "RUNS"
+    .write_report(c(
+      sprintf("# detectRUNS \u2014 %s Analysis Report", run_type), "",
+      "No runs were found with these parameters: there is nothing to report."),
+      run_type)
+    return(invisible(list(report_file = normalizePath(report_file),
+                          plot_dir = NA_character_, plots = character(),
+                          summary = NULL)))
   }
 
   # --------------------------------------------------------------------------
@@ -234,10 +286,6 @@ reportRUNS <- function(
   # -- Per-chromosome coverage
   r        <- as.data.frame(runs$runs)
   cl_df    <- runs$chrom_lengths
-  chr_runs <- aggregate(list(n_runs = r$lengthBps,
-                             total_bp = r$lengthBps),
-                        by = list(chrom = r$chrom),
-                        FUN = function(x) c(length(x), sum(as.numeric(x))))
   chr_n   <- aggregate(lengthBps ~ chrom, data = r, FUN = length)
   chr_tot <- aggregate(lengthBps ~ chrom, data = r,
                        FUN = function(x) sum(as.numeric(x)))
@@ -282,7 +330,7 @@ reportRUNS <- function(
 
     plot_refs$manhattan <- .save_plot("manhattan_snp_freq",
                                        plot_manhattanRuns, runs,
-                                       savePlots = FALSE)
+                                       savePlots = FALSE, paged = TRUE)
     if (!is.null(islands))
       plot_refs$islands_manhattan <- .save_plot("roh_islands_manhattan",
                                                  plot, islands)
@@ -300,7 +348,7 @@ reportRUNS <- function(
   .hr  <- function()     { md <<- c(md, "---",            "") }
   .bq  <- function(...)  { md <<- c(md, paste0("> ", ...), "") }
   .img <- function(rel, cap = "")
-    if (!is.null(rel)) md <<- c(md, paste0("![", cap, "](", rel, ")"), "")
+    for (f in rel) md <<- c(md, paste0("![", cap, "](", f, ")"), "")
   .tbl <- function(df) {
     df  <- as.data.frame(lapply(df, as.character), stringsAsFactors = FALSE)
     hdr <- paste("|", paste(names(df), collapse = " | "), "|")
@@ -615,32 +663,7 @@ reportRUNS <- function(
                       as.character(utils::packageVersion("detectRUNS")),
                       format(Sys.time(), "%Y-%m-%d")))
 
-  # --------------------------------------------------------------------------
-  # Write output
-  # --------------------------------------------------------------------------
-  writeLines(md, md_file)
-
-  if (format == "html") {
-    html_lines <- .md_to_html_report(
-      md, title = sprintf("detectRUNS %s Report", run_type))
-    # Inline all PNG images as base64 data URIs so the HTML is self-contained
-    # and opens correctly from any location (file://, browser, email, etc.)
-    html_lines <- .inline_images_base64(html_lines, output_dir)
-    writeLines(html_lines, report_file)
-    .msg(sprintf("reportRUNS: HTML written to %s", report_file))
-
-  } else if (format == "pdf") {
-    rmarkdown::render(md_file, output_file = report_file,
-                      output_format = "pdf_document", quiet = !verbose)
-    .msg(sprintf("reportRUNS: PDF written to %s", report_file))
-
-  } else {
-    report_file <- md_file
-    .msg(sprintf("reportRUNS: Markdown written to %s", report_file))
-  }
-
-  if (format != "markdown" && file.exists(md_file))
-    file.remove(md_file)
+  .write_report(md, run_type)
 
   if (open && interactive())
     utils::browseURL(normalizePath(report_file))

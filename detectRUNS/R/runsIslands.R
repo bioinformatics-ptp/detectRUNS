@@ -108,12 +108,24 @@ runsIslands <- function(
     if (!file.exists(bp))
         stop(paste("BED file not found:", bp))
 
+    # the .bim/.fam given to scanRUNS(); with an explicit bed_path, those next to it
     base     <- tools::file_path_sans_ext(bp)
-    bim_path <- paste0(base, ".bim")
-    fam_path <- paste0(base, ".fam")
+    bim_path <- if (is.null(bed_path)) roh$scan_params$bimFile
+    fam_path <- if (is.null(bed_path)) roh$scan_params$famFile
+    if (is.null(bim_path)) bim_path <- paste0(base, ".bim")
+    if (is.null(fam_path)) fam_path <- paste0(base, ".fam")
     for (f in c(bim_path, fam_path))
         if (!file.exists(f))
             stop(paste("Required file not found:", f))
+
+    # snp_freq is matched to the SNPs by position, so they must be the same
+    bim <- as.data.frame(readBimFile(bim_path))
+    n_fam <- sum(nzchar(trimws(readLines(fam_path, warn = FALSE))))
+    if (!identical(as.character(bim$snp_id), as.character(roh$snp_map$SNP_NAME)) ||
+        !identical(as.character(bim$chrom), as.character(roh$snp_map$CHR)) ||
+        length(roh$snp_freq) != nrow(bim) || n_fam != nrow(roh$sample_info))
+        stop("These are not the files that were scanned (different SNPs or number ",
+             "of animals): ", bim_path, ", ", fam_path)
 
     if (!is.numeric(n_perm) || length(n_perm) != 1L || n_perm < 1L)
         stop("n_perm must be a single positive integer")

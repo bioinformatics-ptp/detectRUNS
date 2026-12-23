@@ -1,5 +1,6 @@
 #pragma once
 
+#include <limits>
 #include "bed_reader.h"
 #include <vector>
 #include <cstdint>
@@ -49,6 +50,10 @@ struct ScanParams {
     double   threshold;     // sliding window only: Bjelland coverage ratio threshold (>)
     int      n_threads;     // number of OpenMP threads (1 = single-threaded)
     bool     verbose;       // print progress bar and per-chromosome updates
+    // filters on the whole run; a discarded run is not counted anywhere
+    double   max_opp_run  = std::numeric_limits<double>::infinity();
+    double   max_miss_run = std::numeric_limits<double>::infinity();
+    double   min_density  = 0;  // SNPs per kbp
 };
 
 

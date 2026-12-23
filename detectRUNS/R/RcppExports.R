@@ -196,52 +196,6 @@ snpInsideRunsCpp <- function(runsChrom, mapChrom, pops) {
     .Call('_detectRUNS_snpInsideRunsCpp', PACKAGE = 'detectRUNS', runsChrom, mapChrom, pops)
 }
 
-#' Function to retrieve most common runs in the population
-#'
-#' This function takes in input either the run results and returns a subset of
-#' the runs most commonly found in the group/population. The parameter
-#' \code{threshold} controls the definition
-#' of most common (e.g. in at least 50\%, 70\% etc. of the sampled individuals)
-#'
-#' @param genotypeFile Plink ped file (for SNP position)
-#' @param mapFile Plink map file (for SNP position)
-#' @param runs R object (dataframe) with results on detected runs
-#' @param threshold value from 0 to 1 (default 0.5) that controls the desired
-#' proportion of individuals carrying that run (e.g. 50\%)
-#'
-#' @return A dataframe with the most common runs detected in the sampled individuals
-#' (the group/population, start and end position of the run, chromosome, number of SNP
-#' included in the run and average percentage of SNPs in run
-#' are reported in the output dataframe)
-#' @export
-#'
-#' @examples
-#' # getting map and ped paths
-#' genotypeFile <- system.file("extdata", "Kijas2016_Sheep_subset.ped", package = "detectRUNS")
-#' mapFile <- system.file("extdata", "Kijas2016_Sheep_subset.map", package = "detectRUNS")
-#'
-#' # calculating runs of Homozygosity
-#' \dontrun{
-#' # skipping runs calculation
-#' runs <- scanRUNS(genotypeFile, method = "sliding", windowSize = 15, threshold = 0.1, minSNP = 15,
-#'   ROHet = FALSE, maxOpp = 1, maxMiss = 1, minLengthBps = 100000
-#' )
-#' }
-#' # loading pre-calculated data
-#' runsFile <- system.file("extdata", "Kijas2016_Sheep_subset.sliding.csv", package = "detectRUNS")
-#' runsDF <- readExternalRuns(inputFile = runsFile, program = "detectRUNS")
-#'
-#' table <- tableRunsCpp(
-#'   runs = runsDF, genotypeFile = genotypeFile,
-#'   mapFile = mapFile, threshold = 0.5)
-#'
-#' @useDynLib detectRUNS
-#' @importFrom Rcpp sourceCpp
-#'
-tableRunsCpp <- function(runs, genotypeFile, mapFile, threshold = 0.5) {
-    .Call('_detectRUNS_tableRunsCpp', PACKAGE = 'detectRUNS', runs, genotypeFile, mapFile, threshold)
-}
-
 #' Scan PLINK binary (BED/BIM/FAM) for runs of homozygosity or heterozygosity
 #'
 #' Low-level C++ entry point called by \code{scanRUNS()}.
@@ -260,13 +214,16 @@ tableRunsCpp <- function(runs, genotypeFile, mapFile, threshold = 0.5) {
 #' @param window_size Window width in SNPs (method=1 only)
 #' @param threshold Bjelland coverage ratio threshold, strictly > (method=1 only)
 #' @param n_threads Number of OpenMP threads (1 = single-threaded)
+#' @param max_opp_run Max opposite genotypes in a whole run (Inf = no filter)
+#' @param max_miss_run Max missing genotypes in a whole run (Inf = no filter)
+#' @param min_density Min SNPs per kbp in a run (0 = no filter)
 #' @param verbose If TRUE, print a progress bar during scan and a summary on completion
 #' @return Named list: runs, summary, snp_freq, chrom_map
 #'
 #' @useDynLib detectRUNS
 #' @importFrom Rcpp sourceCpp
-C_scan_roh_bed <- function(bed_path, bim_path, fam_path, method, roh_type, min_snps, max_opposite, max_missing, min_length_bp, max_gap, window_size, threshold, n_threads, verbose) {
-    .Call('_detectRUNS_C_scan_roh_bed', PACKAGE = 'detectRUNS', bed_path, bim_path, fam_path, method, roh_type, min_snps, max_opposite, max_missing, min_length_bp, max_gap, window_size, threshold, n_threads, verbose)
+C_scan_roh_bed <- function(bed_path, bim_path, fam_path, method, roh_type, min_snps, max_opposite, max_missing, min_length_bp, max_gap, window_size, threshold, n_threads, max_opp_run, max_miss_run, min_density, verbose) {
+    .Call('_detectRUNS_C_scan_roh_bed', PACKAGE = 'detectRUNS', bed_path, bim_path, fam_path, method, roh_type, min_snps, max_opposite, max_missing, min_length_bp, max_gap, window_size, threshold, n_threads, max_opp_run, max_miss_run, min_density, verbose)
 }
 
 #' Save ROH scan results to a compact binary file

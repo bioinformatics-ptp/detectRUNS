@@ -12,9 +12,12 @@ runsAssociation(runs, pheno, minFreq = 0.1, phenoCol = "pheno")
 Must contain columns: \code{id}, \code{chrom}, \code{from}, \code{to}.}
 
 \item{pheno}{data.frame with at least two columns: \code{id} (matching the
-individual IDs in \code{runs}, no duplicates allowed) and a numeric
-phenotype column. Individuals with \code{NA} in the phenotype column are
-excluded from regression but still count toward frequency calculations.}
+individual IDs in \code{runs}) and a numeric
+phenotype column. An \code{id} found in several groups is a different
+animal in each: add a \code{group} column (as in \code{runs}) to tell them
+apart. Duplicated animals are not allowed. Individuals with \code{NA} in the
+phenotype column are excluded from regression but still count toward
+frequency calculations.}
 
 \item{minFreq}{minimum fraction of individuals (0, 1] that must carry a run
 region for it to be tested. Frequency is computed over all individuals in

@@ -149,10 +149,13 @@ test_that("reportRUNS errors when 'runs' is not a RUNS object", {
 # ---------------------------------------------------------------------------
 test_that("reportRUNS generates plot files when include_plots=TRUE", {
     skip_on_cran()
-    out <- reportRUNS(.roh_bed, output_dir = tempdir(), prefix = "cran_plots",
-                      format = "markdown", include_plots = TRUE,
-                      snp_table = FALSE, froh_class = FALSE,
-                      overwrite = TRUE, verbose = FALSE)
+    # Navajo-Churro has no run above 16 Mb: that bar of the class plot is missing
+    expect_warning(
+        out <- reportRUNS(.roh_bed, output_dir = tempdir(), prefix = "cran_plots",
+                          format = "markdown", include_plots = TRUE,
+                          snp_table = FALSE, froh_class = FALSE,
+                          overwrite = TRUE, verbose = FALSE),
+        "Removed 1 row")
     expect_true(length(out$plots) > 0L)
     for (p in out$plots) expect_true(file.exists(p))
     unlink(out$report_file)

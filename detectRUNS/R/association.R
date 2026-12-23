@@ -13,9 +13,12 @@
 #'   \code{\link{as_RUNS}}) or a plain data.frame with runs results.
 #'   Must contain columns: \code{id}, \code{chrom}, \code{from}, \code{to}.
 #' @param pheno data.frame with at least two columns: \code{id} (matching the
-#'   individual IDs in \code{runs}, no duplicates allowed) and a numeric
-#'   phenotype column. Individuals with \code{NA} in the phenotype column are
-#'   excluded from regression but still count toward frequency calculations.
+#'   individual IDs in \code{runs}) and a numeric
+#'   phenotype column. An \code{id} found in several groups is a different
+#'   animal in each: add a \code{group} column (as in \code{runs}) to tell them
+#'   apart. Duplicated animals are not allowed. Individuals with \code{NA} in the
+#'   phenotype column are excluded from regression but still count toward
+#'   frequency calculations.
 #' @param minFreq minimum fraction of individuals (0, 1] that must carry a run
 #'   region for it to be tested. Frequency is computed over all individuals in
 #'   \code{pheno}; animals absent from \code{runs} are treated as non-carriers.
@@ -89,8 +92,6 @@ runsAssociation <- function(runs, pheno, minFreq = 0.10, phenoCol = "pheno") {
     stop("'pheno' must be a data.frame")
   if (!"id" %in% names(pheno))
     stop("'pheno' must have a column named 'id'")
-  if (anyDuplicated(pheno$id))
-    stop("'pheno' contains duplicate 'id' values")
   if (!phenoCol %in% names(pheno))
     stop(sprintf("Column '%s' not found in 'pheno'", phenoCol))
   if (!is.numeric(minFreq) || length(minFreq) != 1L || minFreq <= 0 || minFreq > 1)
@@ -103,6 +104,30 @@ runsAssociation <- function(runs, pheno, minFreq = 0.10, phenoCol = "pheno") {
   if (length(missing_cols))
     stop(sprintf("'runs' is missing required columns: %s",
                  paste(missing_cols, collapse = ", ")))
+
+  # an id found in several groups is several animals: match them on group + id
+  animals <- NULL
+  if ("group" %in% names(runs_df)) {
+    animals <- unique(rbind(
+      if (inherits(runs, "RUNS") && all(c("group", "id") %in% names(runs$sample_info)))
+        as.data.frame(runs$sample_info)[c("group", "id")],
+      as.data.frame(runs_df)[c("group", "id")]))
+  }
+  shared <- intersect(animals$id[duplicated(animals$id)], pheno$id)
+  # pheno$group is used only when ids are shared or duplicated, else it is ignored
+  if ("group" %in% names(pheno) && !is.null(animals) &&
+      (length(shared) || anyDuplicated(pheno$id))) {
+    key <- function(d) paste(d$group, d$id, sep = "\001")
+    if (!all(pheno$group %in% animals$group))
+      stop("'pheno$group' has values that are not groups in 'runs'")
+    pheno$id   <- key(pheno)
+    runs_df$id <- key(runs_df)
+  } else if (length(shared)) {
+    stop("These ids are in more than one group: ", paste(head(shared, 5), collapse = ", "),
+         ". Add a 'group' column to 'pheno'.")
+  }
+  if (anyDuplicated(pheno$id))
+    stop("'pheno' contains duplicate 'id' values")
 
   runs_df$region <- paste0("chr", runs_df$chrom, "_", runs_df$from, "_", runs_df$to)
 

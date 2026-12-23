@@ -225,16 +225,17 @@ as_RUNS <- function(runs,
 .build_summary_from_runs <- function(runs, sample_info) {
   if (nrow(runs) == 0L) {
     out                 <- sample_info
-    out$n_ROH           <- 0L
-    out$total_length_bp <- 0L
-    out$mean_length     <- 0
-    out$n_snps_in_roh   <- 0L
+    # sample_info has no rows when it was built from the (empty) runs
+    out$n_ROH           <- integer(nrow(out))
+    out$total_length_bp <- numeric(nrow(out))
+    out$mean_length     <- numeric(nrow(out))
+    out$n_snps_in_roh   <- integer(nrow(out))
     return(out)
   }
   key   <- paste(runs$group, runs$id, sep = "\001")
   ukeys <- unique(key)
   n_roh   <- tapply(runs$lengthBps, key, length)[ukeys]
-  tot_len <- tapply(runs$lengthBps, key, sum)[ukeys]
+  tot_len <- tapply(as.numeric(runs$lengthBps), key, sum)[ukeys]
   mn_len  <- tapply(runs$lengthBps, key, mean)[ukeys]
   n_snps  <- tapply(runs$nSNP,      key, sum)[ukeys]
   parts   <- strsplit(ukeys, "\001", fixed = TRUE)
@@ -242,7 +243,7 @@ as_RUNS <- function(runs,
     group           = vapply(parts, `[[`, "", 1L),
     id              = vapply(parts, `[[`, "", 2L),
     n_ROH           = as.integer(n_roh),
-    total_length_bp = as.integer(tot_len),
+    total_length_bp = as.numeric(tot_len),
     mean_length     = as.double(mn_len),
     n_snps_in_roh   = as.integer(n_snps),
     stringsAsFactors = FALSE
@@ -251,7 +252,7 @@ as_RUNS <- function(runs,
   na_idx <- is.na(result$n_ROH)
   if (any(na_idx)) {
     result$n_ROH[na_idx]           <- 0L
-    result$total_length_bp[na_idx] <- 0L
+    result$total_length_bp[na_idx] <- 0
     result$mean_length[na_idx]     <- 0
     result$n_snps_in_roh[na_idx]   <- 0L
   }
