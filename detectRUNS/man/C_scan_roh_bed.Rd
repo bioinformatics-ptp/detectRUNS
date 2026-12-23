@@ -18,6 +18,9 @@ C_scan_roh_bed(
   window_size,
   threshold,
   n_threads,
+  max_opp_run,
+  max_miss_run,
+  min_density,
   verbose
 )
 }
@@ -47,6 +50,12 @@ C_scan_roh_bed(
 \item{threshold}{Bjelland coverage ratio threshold, strictly > (method=1 only)}
 
 \item{n_threads}{Number of OpenMP threads (1 = single-threaded)}
+
+\item{max_opp_run}{Max opposite genotypes in a whole run (Inf = no filter)}
+
+\item{max_miss_run}{Max missing genotypes in a whole run (Inf = no filter)}
+
+\item{min_density}{Min SNPs per kbp in a run (0 = no filter)}
 
 \item{verbose}{If TRUE, print a progress bar during scan and a summary on completion}
 }

@@ -14,3 +14,17 @@ test_that("numeric parameters that do not fit an integer stop the scan (they bec
   for (a in list(list(maxGap = Inf), list(maxGap = 3e9), list(minLengthBps = 3e9)))
     expect_error(do.call(scanRUNS, c(list(p, nThreads = 1, verbose = FALSE), a)), "finite number")
 })
+
+test_that("runs removed by maxOppRun, maxMissRun and minDensity are not counted", {
+  scan <- function(...) scanRUNS(.kijas("bed"), method = "sliding", minSNP = 15, minLengthBps = 1e5,
+                                 nThreads = 1, verbose = FALSE, ...)
+  cases <- list(list(args = list(maxOppRun = 0), n = 0L), list(args = list(maxMissRun = 0), n = 2211L),
+                list(args = list(minDensity = 1/50), n = 605L))
+  for (case in cases) {
+    r <- do.call(scan, case$args)
+    expect_equal(nrow(r$runs), case$n)
+    expect_equal(sum(r$snp_freq), sum(r$runs$nSNP))
+    expect_equal(sum(r$summary$n_ROH), case$n)
+    expect_equal(sum(r$summary$n_snps_in_roh), sum(r$runs$nSNP))
+  }
+})

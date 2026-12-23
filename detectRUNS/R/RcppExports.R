@@ -260,13 +260,16 @@ tableRunsCpp <- function(runs, genotypeFile, mapFile, threshold = 0.5) {
 #' @param window_size Window width in SNPs (method=1 only)
 #' @param threshold Bjelland coverage ratio threshold, strictly > (method=1 only)
 #' @param n_threads Number of OpenMP threads (1 = single-threaded)
+#' @param max_opp_run Max opposite genotypes in a whole run (Inf = no filter)
+#' @param max_miss_run Max missing genotypes in a whole run (Inf = no filter)
+#' @param min_density Min SNPs per kbp in a run (0 = no filter)
 #' @param verbose If TRUE, print a progress bar during scan and a summary on completion
 #' @return Named list: runs, summary, snp_freq, chrom_map
 #'
 #' @useDynLib detectRUNS
 #' @importFrom Rcpp sourceCpp
-C_scan_roh_bed <- function(bed_path, bim_path, fam_path, method, roh_type, min_snps, max_opposite, max_missing, min_length_bp, max_gap, window_size, threshold, n_threads, verbose) {
-    .Call('_detectRUNS_C_scan_roh_bed', PACKAGE = 'detectRUNS', bed_path, bim_path, fam_path, method, roh_type, min_snps, max_opposite, max_missing, min_length_bp, max_gap, window_size, threshold, n_threads, verbose)
+C_scan_roh_bed <- function(bed_path, bim_path, fam_path, method, roh_type, min_snps, max_opposite, max_missing, min_length_bp, max_gap, window_size, threshold, n_threads, max_opp_run, max_miss_run, min_density, verbose) {
+    .Call('_detectRUNS_C_scan_roh_bed', PACKAGE = 'detectRUNS', bed_path, bim_path, fam_path, method, roh_type, min_snps, max_opposite, max_missing, min_length_bp, max_gap, window_size, threshold, n_threads, max_opp_run, max_miss_run, min_density, verbose)
 }
 
 #' Save ROH scan results to a compact binary file

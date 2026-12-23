@@ -60,6 +60,13 @@ static ConsecState make_consec_state() {
 }
 
 // Emit the current run if it meets min_snps and min_length_bp.
+static bool keep_run(const ScanParams& p, int32_t n_snps, int32_t n_opp,
+                     int32_t n_miss, int32_t len)
+{
+    return n_opp <= p.max_opp_run && n_miss <= p.max_miss_run &&
+           (p.min_density <= 0 || n_snps / (len / 1000.0) >= p.min_density);
+}
+
 static void emit_consec(
     const ConsecState& s, int sample_idx,
     const ScanParams& p,
@@ -70,6 +77,8 @@ static void emit_consec(
     if (s.n_snp < p.min_snps) return;
     const int32_t len = s.run_end_bp - s.run_start_bp + 1;
     if (len < p.min_length_bp) return;
+
+    if (!keep_run(p, s.n_snp, s.n_opposite, s.n_missing, len)) return;
 
     RohRecord rec;
     rec.sample_idx = sample_idx;
@@ -191,6 +200,8 @@ static void emit_sw(
     if (st.n_snp_run < p.min_snps) return;
     const int32_t len = st.run_end_bp - st.run_start_bp + 1;
     if (len < p.min_length_bp) return;
+
+    if (!keep_run(p, st.n_snp_run, st.n_opp_run, st.n_miss_run, len)) return;
 
     RohRecord rec;
     rec.sample_idx = sample_idx;

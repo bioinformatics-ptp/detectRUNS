@@ -67,6 +67,11 @@
   2147483647 (#79). `maxGap = Inf` or `3e9` returned zero runs without any
   message.
 
+* `scanRUNS()` with binary input now applies `maxOppRun`, `maxMissRun` and
+  `minDensity` while scanning (#79). The discarded runs were removed from
+  `$runs` but still counted in `$summary` and `$snp_freq`, which
+  `runsIslands()` uses. `$runs` is unchanged.
+
 ## Speed
 
 * `tableRuns()` is much faster (#59): its tables are built from vectors in one

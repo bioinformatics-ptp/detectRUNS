@@ -114,6 +114,9 @@ static Rcpp::DataFrame build_summary_df(
 //' @param window_size Window width in SNPs (method=1 only)
 //' @param threshold Bjelland coverage ratio threshold, strictly > (method=1 only)
 //' @param n_threads Number of OpenMP threads (1 = single-threaded)
+//' @param max_opp_run Max opposite genotypes in a whole run (Inf = no filter)
+//' @param max_miss_run Max missing genotypes in a whole run (Inf = no filter)
+//' @param min_density Min SNPs per kbp in a run (0 = no filter)
 //' @param verbose If TRUE, print a progress bar during scan and a summary on completion
 //' @return Named list: runs, summary, snp_freq, chrom_map
 //'
@@ -134,6 +137,9 @@ Rcpp::List C_scan_roh_bed(
     int         window_size,
     double      threshold,
     int         n_threads,
+    double      max_opp_run,
+    double      max_miss_run,
+    double      min_density,
     bool        verbose)
 {
     // Parse metadata files
@@ -156,6 +162,9 @@ Rcpp::List C_scan_roh_bed(
     params.threshold     = threshold;
     params.n_threads     = (n_threads > 0) ? n_threads : 1;
     params.verbose       = verbose;
+    params.max_opp_run   = max_opp_run;
+    params.max_miss_run  = max_miss_run;
+    params.min_density   = min_density;
 
     // Open BED (mmap)
     BedFile bed = open_bed(bed_path, n_samples, n_snps);

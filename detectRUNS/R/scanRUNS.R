@@ -341,22 +341,18 @@ scanRUNS <- function(
             window_size   = as.integer(windowSize),
             threshold     = as.double(threshold),
             n_threads     = as.integer(nThreads),
+            max_opp_run   = if (is.null(maxOppRun)) Inf else as.double(maxOppRun),
+            max_miss_run  = if (is.null(maxMissRun)) Inf else as.double(maxMissRun),
+            min_density   = minDensity,
             verbose       = isTRUE(verbose)
         )
 
         result$runs <- data.table::as.data.table(result$runs)
 
-        # Apply run-level opposite / missing filters (nHet / nMissing come from C++)
-        if (!is.null(maxOppRun))
-            result$runs <- result$runs[result$runs$nHet     <= maxOppRun, ]
-        if (!is.null(maxMissRun))
-            result$runs <- result$runs[result$runs$nMissing <= maxMissRun, ]
-
         # Drop internal columns before returning — not part of the public run table
         data.table::set(result$runs, j = "nHet",     value = NULL)
         data.table::set(result$runs, j = "nMissing", value = NULL)
 
-        result$runs    <- .apply_density_filter(result$runs, minDensity)
         result$summary <- data.table::as.data.table(result$summary)
 
         if (verbose)
