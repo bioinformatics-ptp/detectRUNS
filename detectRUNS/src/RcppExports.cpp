@@ -159,20 +159,6 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// tableRunsCpp
-DataFrame tableRunsCpp(DataFrame runs, std::string genotypeFile, std::string mapFile, const float threshold);
-RcppExport SEXP _detectRUNS_tableRunsCpp(SEXP runsSEXP, SEXP genotypeFileSEXP, SEXP mapFileSEXP, SEXP thresholdSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< DataFrame >::type runs(runsSEXP);
-    Rcpp::traits::input_parameter< std::string >::type genotypeFile(genotypeFileSEXP);
-    Rcpp::traits::input_parameter< std::string >::type mapFile(mapFileSEXP);
-    Rcpp::traits::input_parameter< const float >::type threshold(thresholdSEXP);
-    rcpp_result_gen = Rcpp::wrap(tableRunsCpp(runs, genotypeFile, mapFile, threshold));
-    return rcpp_result_gen;
-END_RCPP
-}
 // C_scan_roh_bed
 Rcpp::List C_scan_roh_bed(std::string bed_path, std::string bim_path, std::string fam_path, int method, int roh_type, int min_snps, int max_opposite, int max_missing, int min_length_bp, int max_gap, int window_size, double threshold, int n_threads, double max_opp_run, double max_miss_run, double min_density, bool verbose);
 RcppExport SEXP _detectRUNS_C_scan_roh_bed(SEXP bed_pathSEXP, SEXP bim_pathSEXP, SEXP fam_pathSEXP, SEXP methodSEXP, SEXP roh_typeSEXP, SEXP min_snpsSEXP, SEXP max_oppositeSEXP, SEXP max_missingSEXP, SEXP min_length_bpSEXP, SEXP max_gapSEXP, SEXP window_sizeSEXP, SEXP thresholdSEXP, SEXP n_threadsSEXP, SEXP max_opp_runSEXP, SEXP max_miss_runSEXP, SEXP min_densitySEXP, SEXP verboseSEXP) {
@@ -263,7 +249,6 @@ static const R_CallMethodDef CallEntries[] = {
     {"_detectRUNS_readPOPCpp", (DL_FUNC) &_detectRUNS_readPOPCpp, 1},
     {"_detectRUNS_consecutiveRunsCpp", (DL_FUNC) &_detectRUNS_consecutiveRunsCpp, 9},
     {"_detectRUNS_snpInsideRunsCpp", (DL_FUNC) &_detectRUNS_snpInsideRunsCpp, 3},
-    {"_detectRUNS_tableRunsCpp", (DL_FUNC) &_detectRUNS_tableRunsCpp, 4},
     {"_detectRUNS_C_scan_roh_bed", (DL_FUNC) &_detectRUNS_C_scan_roh_bed, 17},
     {"_detectRUNS_C_save_roh", (DL_FUNC) &_detectRUNS_C_save_roh, 3},
     {"_detectRUNS_C_load_roh", (DL_FUNC) &_detectRUNS_C_load_roh, 1},

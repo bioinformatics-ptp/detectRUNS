@@ -102,3 +102,16 @@ test_that("runsAssociation() stops when ids are ambiguous and 'pheno' cannot tel
   expect_error(runsAssociation(.shared_ids, transform(.pheno, group = tolower(group))),
                "not groups in")
 })
+
+test_that("tableRunsCpp() gives the same regions as tableRuns()", {
+  ped <- tempfile(fileext = ".ped"); map <- tempfile(fileext = ".map")
+  on.exit(unlink(c(ped, map)), add = TRUE)
+  writeLines(sprintf("1 s%d 0 %d", 1:10, 1:10 * 1000), map)
+  writeLines(paste("A x1 0 0 0 -9", paste(rep("A A", 10), collapse = " ")), ped)
+  # one run on SNPs 1-3 and one on SNP 6: the last SNP is not adjacent
+  runs <- data.frame(group = "A", id = "x1", chrom = "1", nSNP = c(3L, 1L),
+                     from = c(1000, 6000), to = c(3000, 6000), lengthBps = c(2001, 1))
+  res <- suppressMessages(tableRunsCpp(runs, ped, map))
+  expect_equal(res$nSNP, c(3, 1))
+  expect_equal(res$to, c(3000, 6000))
+})

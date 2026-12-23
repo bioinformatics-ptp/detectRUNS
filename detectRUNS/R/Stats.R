@@ -579,3 +579,17 @@ tableRuns <- function(runs=NULL, SnpInRuns=NULL, genotypeFile=NULL, mapFile=NULL
   final_table
 }
 
+
+#' Most common runs in the population (same as \code{tableRuns()})
+#'
+#' Kept for existing code: it calls \code{\link{tableRuns}}.
+#'
+#' @inheritParams tableRuns
+#'
+#' @return The data frame returned by \code{\link{tableRuns}}.
+#' @export
+#'
+tableRunsCpp <- function(runs, genotypeFile, mapFile, threshold = 0.5) {
+  tableRuns(runs, genotypeFile = genotypeFile, mapFile = mapFile,
+            threshold = threshold)
+}

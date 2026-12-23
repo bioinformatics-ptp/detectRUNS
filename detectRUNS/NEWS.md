@@ -92,6 +92,11 @@
   a `group` column; it stops if the column is missing. Data with unique ids is
   matched on `id`, as before.
 
+* `tableRunsCpp()` now calls `tableRuns()` and gives the same regions (#79). Its
+  C++ code did not count the last SNP of a chromosome and group, and joined it
+  to the open region even when not adjacent. Regions of one SNP are now listed,
+  as by `tableRuns()`.
+
 ## Speed
 
 * `tableRuns()` is much faster (#59): its tables are built from vectors in one
