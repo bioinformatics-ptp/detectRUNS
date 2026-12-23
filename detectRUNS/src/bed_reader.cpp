@@ -91,7 +91,12 @@ BimData parse_bim(const std::string& bim_path) {
 
         SnpInfo si;
         si.chrom_idx = chrom_name_to_idx(chrom_str, bim.chrom_map, bim.chrom_names);
-        si.bp_pos    = std::stoi(bp_str);
+        // std::stoi stops at the first non-digit and would read "1e+05" as 1
+        size_t used = 0;
+        si.bp_pos    = std::stoi(bp_str, &used);
+        if (used != bp_str.size())
+            throw std::runtime_error("Position '" + bp_str + "' of SNP " + snp_id +
+                                     " in " + bim_path + " is not a plain integer");
         si.snp_name  = snp_id;
         bim.snps.push_back(si);
     }

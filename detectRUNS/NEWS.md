@@ -58,6 +58,10 @@
   now give the same result, as with `scanRUNS()`; results for SNP-major files
   are unchanged.
 
+* `scanRUNS()` and `runsIslands()` now stop on a `.bim` position that is not a
+  plain integer (#79). A value such as `1e+05`, which `write.table()` writes for
+  100000, was read as 1, so runs had wrong coordinates and lengths.
+
 ## Speed
 
 * `tableRuns()` is much faster (#59): its tables are built from vectors in one
