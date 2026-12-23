@@ -409,51 +409,57 @@ writeRUN <- function(ind, dRUN, ROHet=TRUE, group, outputName) {
 snpInsideRuns <- function(runsChrom, mapChrom, sample_info) {
 
   unique_groups <- sort(unique(runsChrom$POPULATION))
-  k             <- nrow(mapChrom)
-  snp_pos       <- mapChrom$POSITION   # must be sorted ascending
+  n_groups      <- length(unique_groups)
+  if (n_groups == 0L) return(NULL)
 
-  results <- vector("list", length(unique_groups))
+  k       <- nrow(mapChrom)
+  snp_pos <- mapChrom$POSITION   # must be sorted ascending
 
-  for (i in seq_along(unique_groups)) {
-    grp    <- unique_groups[i]
-    runs_g <- runsChrom[runsChrom$POPULATION == grp, ]
-    nGroup <- sum(sample_info$group == as.character(grp))
+  # Number of runs covering each SNP (rows) in each group (columns).
+  counts <- matrix(0L, nrow = k, ncol = n_groups)
+  if (k > 0L) {
+    for (i in seq_len(n_groups)) {
+      in_grp <- runsChrom$POPULATION == unique_groups[i]
 
-    if (nrow(runs_g) == 0L || k == 0L) {
-      count_g <- integer(k)
-    } else {
       # Convert run bp coordinates to SNP indices (1-based).
       # from_v: index of first SNP whose position >= START
       # to_v  : index of last  SNP whose position <= END
-      from_v <- findInterval(runs_g$START - 1L, snp_pos) + 1L
-      to_v   <- findInterval(runs_g$END,         snp_pos)
+      from_v <- findInterval(runsChrom$START[in_grp] - 1L, snp_pos) + 1L
+      to_v   <- findInterval(runsChrom$END[in_grp],         snp_pos)
 
       valid <- from_v <= to_v & from_v >= 1L & to_v <= k
-      if (!any(valid)) {
-        count_g <- integer(k)
-      } else {
-        fv <- from_v[valid]
-        tv <- to_v[valid]
+      if (any(valid)) {
         # Sweep-line: delta[j]+=1 at run start, delta[j]-=1 after run end.
         # cumsum(delta)[1:k] gives the number of runs covering each SNP.
-        delta   <- tabulate(fv, nbins = k + 1L) -
-                   tabulate(tv + 1L, nbins = k + 1L)
-        count_g <- cumsum(delta)[seq_len(k)]
+        delta <- tabulate(from_v[valid], nbins = k + 1L) -
+                 tabulate(to_v[valid] + 1L, nbins = k + 1L)
+        counts[, i] <- cumsum(delta)[seq_len(k)]
       }
     }
-
-    results[[i]] <- data.frame(
-      SNP_NAME   = mapChrom$SNP_NAME,
-      CHR        = mapChrom$CHR,
-      POSITION   = snp_pos,
-      COUNT      = count_g,
-      BREED      = as.factor(rep(grp, k)),
-      PERCENTAGE = (count_g / nGroup) * 100,
-      stringsAsFactors = FALSE
-    )
   }
 
-  do.call(rbind, results)
+  # Number of animals in each group
+  n_animals <- vapply(seq_len(n_groups), function(i)
+    sum(sample_info$group == as.character(unique_groups[i])), integer(1))
+
+  # One table for all groups (group after group, SNPs in map order), built
+  # once instead of one data.frame per group joined with rbind (issue #59).
+  # BREED keeps the levels it had before: those of POPULATION if it is a
+  # factor, otherwise the groups found on this chromosome (none if the
+  # chromosome has no SNPs).
+  breed_levels <- if (is.factor(unique_groups)) levels(unique_groups)
+                  else if (k == 0L) character(0)
+                  else as.character(unique_groups)
+  count_v      <- as.vector(counts)
+  data.frame(
+    SNP_NAME   = rep(mapChrom$SNP_NAME, n_groups),
+    CHR        = rep(mapChrom$CHR, n_groups),
+    POSITION   = rep(snp_pos, n_groups),
+    COUNT      = count_v,
+    BREED      = factor(rep(as.character(unique_groups), each = k), levels = breed_levels),
+    PERCENTAGE = (count_v / rep(n_animals, each = k)) * 100,
+    stringsAsFactors = FALSE
+  )
 }
 
 

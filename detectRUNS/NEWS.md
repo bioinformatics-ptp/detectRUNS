@@ -58,6 +58,21 @@
   now give the same result, as with `scanRUNS()`; results for SNP-major files
   are unchanged.
 
+## Speed
+
+* `tableRuns()` is much faster (#59): its tables are built from vectors in one
+  step instead of one data frame per region and per group. The output is
+  unchanged. `snpInsideRuns()`, used by `tableRuns()`,
+  `summaryRuns(snpInRuns = TRUE)`, `plot_SnpsInRuns()` and
+  `plot_manhattanRuns()`, is built the same way, with the same output.
+
+## Deprecated
+
+* The `nCores` argument of `tableRuns()` is deprecated and ignored (#59): it
+  has not been used since the parallel version was removed, and the function
+  no longer needs it. Passing it gives a warning; it will be removed in a
+  future release.
+
 # detectRUNS 1.1.0
 
 ## New features
