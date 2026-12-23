@@ -120,13 +120,16 @@
 #' @param maxMiss Maximum number of missing genotypes allowed inside a run
 #'   (consecutive) or a window (sliding).  Default 1.
 #' @param minLengthBps Minimum run length in base pairs.  Default 1000.
-#' @param maxGap Maximum gap between consecutive SNPs (bp); a gap >= this value
-#'   breaks a run.  Default 1e6.
+#' @param maxGap Maximum gap (bp) between consecutive SNPs of a run.  The
+#'   consecutive method splits a run where the gap is \code{>= maxGap}; the
+#'   sliding method where it is \code{> maxGap}, as PLINK
+#'   \code{--homozyg-gap}.  Default 1e6.
 #' @param windowSize Sliding-window width in SNPs (\code{method = "sliding"}
 #'   only).  Default 15.
-#' @param threshold Bjelland coverage-ratio threshold (strictly >); a SNP is
-#'   called in a run when the fraction of overlapping passing windows exceeds
-#'   this value (\code{method = "sliding"} only).  Default 0.05.
+#' @param threshold Bjelland coverage-ratio threshold (\code{method =
+#'   "sliding"} only): a SNP is called in a run when the fraction of the
+#'   windows containing it that pass is at least this value (\code{>=}), as
+#'   PLINK \code{--homozyg-window-threshold}.  Default 0.05.
 #' @param minDensity Minimum SNP density expressed as SNPs per kbp.  Runs
 #'   whose density falls below this threshold are discarded after detection.
 #'   Default \code{1/1000} (= 0.001 SNPs/kbp = 1 SNP per 1 Mbp) — a very
@@ -150,6 +153,25 @@
 #'   cores via \code{parallel::detectCores(logical = FALSE)}.
 #' @param verbose If \code{TRUE} (default), print a progress bar and a summary
 #'   on completion.
+#'
+#' @section Differences from detectRUNS 0.9.x:
+#' Since version 1.0.0 the sliding method can give slightly different runs
+#' from 0.9.x (about 0.2\% of the runs on real data).  The changes are
+#' intended:
+#' \itemize{
+#'   \item Windows are built per chromosome: the first SNPs of a chromosome are
+#'     no longer evaluated together with the last SNPs of the previous one.
+#'     This applies to BED input; with PED/MAP input the windows still cross
+#'     chromosomes, as in 0.9.x.
+#'   \item A run is split where two consecutive SNPs in it are more than
+#'     \code{maxGap} apart; 0.9.x could return one run across the gap.
+#'   \item A SNP is in a run when the fraction of passing windows is at least
+#'     \code{threshold} (\code{>=}), as in PLINK; 0.9.x required strictly more.
+#'     This matters only when \code{threshold} is a multiple of
+#'     \code{1/windowSize}; with the defaults it has no effect.
+#' }
+#' For both methods, \code{lengthBps} is now \code{to - from + 1} (the first
+#' and the last SNP are both included); 0.9.x reported \code{to - from}.
 #'
 #' @return A named list with four elements:
 #' \describe{
